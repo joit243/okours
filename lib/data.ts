@@ -1,0 +1,32 @@
+export type Course = { id: string; title: string; author: string; category: string; level: string; price: number; lessons: number };
+export type Product = { id: string; title: string; type: string; price: number; stock: string };
+export type Member = { id: string; name: string; role: string; city: string; skills: string[] };
+export type Community = { id: string; name: string; description: string; members: number };
+
+// Données d'exemple. Remplacées par Chariow et la base de données au fil du développement.
+export const courses: Course[] = [
+  { id: "c1", title: "Lancer une boutique en ligne en 30 jours", author: "Awa Diallo", category: "Business", level: "Débutant", price: 25000, lessons: 18 },
+  { id: "c2", title: "Montage vidéo pour les réseaux sociaux", author: "Jooel", category: "Création", level: "Intermédiaire", price: 15000, lessons: 24 },
+  { id: "c3", title: "Vendre avec Mobile Money", author: "Kofi Mensah", category: "Business", level: "Débutant", price: 0, lessons: 9 },
+  { id: "c4", title: "IA générative pour créateurs", author: "Mariam Traoré", category: "Tech", level: "Avancé", price: 35000, lessons: 12 },
+];
+
+export const products: Product[] = [
+  { id: "p1", title: "Pack 50 templates Canva", type: "Digital", price: 5000, stock: "Illimité" },
+  { id: "p2", title: "Guide ebook : vendre en FCFA", type: "Ebook", price: 3000, stock: "Illimité" },
+  { id: "p3", title: "Coaching 1 h en visio", type: "Service", price: 20000, stock: "5 créneaux" },
+];
+
+export const members: Member[] = [
+  { id: "m1", name: "Awa Diallo", role: "Formatrice e-commerce", city: "Dakar", skills: ["Business", "Vente"] },
+  { id: "m2", name: "Kofi Mensah", role: "Expert Mobile Money", city: "Accra", skills: ["Business", "Paiement"] },
+  { id: "m3", name: "Mariam Traoré", role: "Dev produit IA", city: "Abidjan", skills: ["Tech", "IA"] },
+];
+
+export const communities: Community[] = [
+  { id: "k1", name: "Entrepreneurs Okours", description: "Chiffres, retours d'expérience et entraide.", members: 1284 },
+  { id: "k2", name: "Créateurs de contenu", description: "Montage, scripts, miniatures et publication.", members: 846 },
+  { id: "k3", name: "Dev & IA", description: "Outils, prompts et projets construits avec l'IA.", members: 412 },
+];
+
+export const formatPrice = (n: number) => (n === 0 ? "Gratuit" : `${n.toLocaleString("fr-FR")} FCFA`);
