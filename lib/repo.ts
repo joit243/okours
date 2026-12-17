@@ -54,6 +54,6 @@ export async function listCommunities(): Promise<Community[]> {
     .from("communities")
     .select("id, name, description")
     .order("created_at", { ascending: false });
-  if (error || !data) return sampleCommunities;
+  if (error || !data || data.length === 0) return sampleCommunities;
   return data.map((row) => ({ id: row.id, name: row.name, description: row.description ?? "", members: 0 }));
 }
