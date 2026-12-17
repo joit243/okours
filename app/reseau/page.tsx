@@ -4,7 +4,7 @@ import { members } from "@/lib/data";
 export default function Reseau() {
   return (
     <>
-      <div className="section-head"><div><h1>Réseau</h1><p>Trouvez des personnes à qui parler, collaborer ou demander conseil.</p></div></div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Réseau</h1><p className="pg-lead">Trouvez des personnes à qui parler, collaborer ou demander conseil.</p></header>
       <div className="grid">
         {members.map((m) => (
           <article className="card" key={m.id}>

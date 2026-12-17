@@ -6,7 +6,7 @@ export default async function Cours() {
   const courses = await listCourses();
   return (
     <>
-      <div className="section-head"><div><h1>Cours</h1><p>Formations en ligne, du premier pas à la maîtrise.</p></div></div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Cours</h1><p className="pg-lead">Formations en ligne, du premier pas à la maîtrise.</p></header>
       <div className="grid">
         {courses.map((c) => (
           <article className="card" key={c.id}>

@@ -51,7 +51,7 @@ export default function Connexion() {
 
   return (
     <>
-      <div className="section-head"><div><h1>{mode === "connexion" ? "Connexion" : "Créer un compte"}</h1></div></div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>{mode === "connexion" ? "Connexion" : "Créer un compte"}</h1></header>
       <form className="panel" onSubmit={onSubmit} style={{ maxWidth: 480, display: "grid", gap: 14 }}>
         {mode === "inscription" && (
           <label>Nom complet<input name="name" type="text" className="field" /></label>

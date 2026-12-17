@@ -6,7 +6,7 @@ export default async function Boutique() {
   const products = await getStoreProducts();
   return (
     <>
-      <div className="section-head"><div><h1>Boutique</h1><p>Vendez vos produits numériques et vos services, payés par Mobile Money.</p></div></div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Boutique</h1><p className="pg-lead">Vendez vos produits numériques et vos services, payés par Mobile Money.</p></header>
       <div className="grid">
         {products.map((p) => (
           <article className="card" key={p.id}>

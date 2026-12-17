@@ -33,7 +33,7 @@ export default function DevenirFormateur() {
 
   return (
     <>
-      <div className="section-head"><div><h1>Devenir formateur</h1><p>Rejoignez l'académie Okours : publiez des cours et accompagnez vos élèves.</p></div></div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Devenir formateur</h1><p className="pg-lead">Rejoignez l'académie Okours : publiez des cours et accompagnez vos élèves.</p></header>
       <form className="panel" onSubmit={onSubmit} style={{ maxWidth: 560, display: "grid", gap: 14 }} noValidate>
         <label>Nom complet<input name="name" type="text" required style={fieldStyle} /></label>
         <label>E-mail<input name="email" type="email" required style={fieldStyle} /></label>

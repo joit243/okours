@@ -11,9 +11,7 @@ export default async function EspaceCreateur() {
   const current = plans.find((p) => p.id === "createur")!;
   return (
     <>
-      <div className="section-head">
-        <div><h1>Espace créateur</h1><p>Vos produits, vos paiements et votre abonnement.</p></div>
-      </div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Espace créateur</h1><p className="pg-lead">Vos produits, vos paiements et votre abonnement.</p></header>
 
       <div className="grid">
         <section className="panel">

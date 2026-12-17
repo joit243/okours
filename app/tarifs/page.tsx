@@ -11,12 +11,7 @@ export default async function Tarifs() {
 
   return (
     <>
-      <div className="section-head">
-        <div>
-          <h1>Tarifs</h1>
-          <p>Abonnement mensuel. Okours prend {Math.round(SALES_COMMISSION_RATE * 100)} % de commission sur chaque vente.</p>
-        </div>
-      </div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Tarifs</h1><p className="pg-lead">Abonnement mensuel. Okours prend {Math.round(SALES_COMMISSION_RATE * 100)} % de commission sur chaque vente.</p></header>
       <div className="grid">
         {plans.map((p) => {
           const local = convertFromUsd(p.monthlyPriceUsd, country, rates);

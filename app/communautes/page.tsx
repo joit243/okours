@@ -7,9 +7,7 @@ export default async function Communautes() {
   const communities = await listCommunities();
   return (
     <>
-      <div className="section-head">
-        <div><h1>Communautés</h1><p>Des serveurs par thème, comme sur Discord, créés et animés sur Okours.</p></div>
-      </div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Communautés</h1><p className="pg-lead">Des serveurs par thème, comme sur Discord, créés et animés sur Okours.</p></header>
       <CommunityHub canCreate={true} initialCommunities={communities} />
     </>
   );

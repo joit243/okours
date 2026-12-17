@@ -183,3 +183,21 @@ main { min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 60px; }
 .mk-footer nav a:hover { color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .mk-ticker-track { animation: none; } }
 @media (max-width: 900px) { .mk-ticker { margin: 56px 0 0; } }
+
+/* ===== En-têtes des pages internes ===== */
+.pg-hero { position: relative; margin: 6px 0 28px; padding: clamp(22px, 3vw, 34px); border-radius: 24px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.pg-hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--gradient); }
+.pg-hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(0, 229, 255, .25), transparent 70%); pointer-events: none; }
+.pg-kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 10px; }
+.pg-hero h1 { font-size: clamp(28px, 3.6vw, 40px); letter-spacing: -.025em; max-width: 22ch; }
+.pg-lead { color: var(--muted); margin-top: 10px; max-width: 60ch; font-size: 16px; }
+
+/* ===== Navigation mobile : barre horizontale défilante ===== */
+@media (max-width: 900px) {
+  .side { position: static; height: auto; flex-direction: row; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 14px; gap: 10px; }
+  .brand { padding: 0; }
+  .nav { flex-direction: row; overflow-x: auto; width: 100%; padding-bottom: 2px; scrollbar-width: none; }
+  .nav a { white-space: nowrap; padding: 8px 12px; }
+  .side-foot { display: none; }
+  .mk-ticker { margin-left: -16px; margin-right: -16px; }
+}
