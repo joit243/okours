@@ -212,3 +212,10 @@ main { min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 60px; }
 .adm-row { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(150px, 1.4fr) minmax(120px, 1fr) minmax(120px, 1fr); gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); min-width: 620px; }
 .adm-row:first-child { border-top: 0; }
 .adm-head { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+
+/* ===== Zones réservées à l'administrateur ===== */
+.adm-zone { margin: 0 0 28px; padding: 20px; border-radius: 22px; border: 1px dashed color-mix(in srgb, var(--blue) 55%, var(--line)); background: color-mix(in srgb, var(--blue) 5%, var(--surface)); }
+.adm-zone-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.adm-zone-head h2 { font-size: 18px; }
+.adm-badge { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-deep); background: var(--cyan); padding: 3px 8px; border-radius: 999px; }
+.mk-hero + .adm-zone { margin-top: 28px; }

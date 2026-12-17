@@ -1,10 +1,12 @@
 import { ActionButton } from "@/components/ActionButton";
 import { members } from "@/lib/data";
+import { AdminUsers } from "@/components/AdminTools";
 
 export default function Reseau() {
   return (
     <>
       <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Réseau</h1><p className="pg-lead">Trouvez des personnes à qui parler, collaborer ou demander conseil.</p></header>
+      <AdminUsers />
       <div className="grid">
         {members.map((m) => (
           <article className="card" key={m.id}>
