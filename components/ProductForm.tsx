@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useRole } from "@/lib/roles";
+import { saveAttachments, type Attachment } from "@/lib/files";
+import { AttachmentPicker } from "@/components/AttachmentPicker";
 
 export const PRODUCT_KINDS = [
   { id: "digital", label: "Fichier" },
@@ -20,6 +22,8 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
+  const [items, setItems] = useState<Attachment[]>([]);
+  const [step, setStep] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,11 +39,17 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
       owner_id: user.id, title, kind: String(f.get("kind")), price_minor: price, currency: String(f.get("currency")),
       description: String(f.get("description") ?? "").trim() || null,
     }).select("id").single();
-    setBusy(false);
-    if (error) return setMessage(error.message);
+    if (error || !row) { setBusy(false); return setMessage(error?.message ?? "Création impossible."); }
+    const id = (row as { id: string }).id;
+    const errors = items.length ? await saveAttachments(supabase, user.id, id, items, null, 1, setStep) : [];
+    setBusy(false); setStep(null);
     form.reset();
-    setCreated((row as { id: string } | null)?.id ?? null);
-    setMessage("Produit enregistré. Ajoutez maintenant ses fichiers (ebook, vidéo, audio…). Il apparaîtra dans la boutique après validation par l'équipe.");
+    setItems([]);
+    setCreated(id);
+    const n = items.length - errors.length;
+    setMessage(errors.length
+      ? `Produit enregistré, mais ${errors.length} pièce(s) jointe(s) n'ont pas pu être envoyées : ${errors.join(" · ")}`
+      : `Produit enregistré${n ? ` avec ${n} pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}` : ""}. Il apparaîtra dans la boutique après validation par l'équipe.`);
     onCreated?.();
   }
 
@@ -55,9 +65,11 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
         </div></label>
       </div>
       <label>Description<textarea name="description" className="field" rows={3} placeholder="Ce que l'acheteur reçoit." /></label>
+      <AttachmentPicker value={items} onChange={setItems} title="Ce que l'acheteur reçoit : fichiers et liens" />
+      {step && <p role="status" className="muted">{step}</p>}
       {message && <p role="status" className="muted">{message}</p>}
-      {created && <a className="btn primary" href={`/produit/${created}`} style={{ justifySelf: "start" }}>Ajouter les fichiers du produit →</a>}
-      <div><button className="btn primary" type="submit" disabled={busy}>Enregistrer le produit</button></div>
+      {created && <a className="btn" href={`/produit/${created}`} style={{ justifySelf: "start" }}>Voir l'aperçu du produit →</a>}
+      <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le produit"}</button></div>
     </form>
   );
 }

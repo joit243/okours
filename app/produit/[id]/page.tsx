@@ -74,7 +74,7 @@ export default function Apercu() {
   const isOwner = user?.id === p.owner_id;
   const isCourse = p.kind === "course";
   const free = p.price_minor === 0;
-  const counts = files.reduce<Record<string, number>>((m, f) => { const k = fileKind(f.mime, f.name); m[k] = (m[k] ?? 0) + 1; return m; }, {});
+  const counts = files.reduce<Record<string, number>>((m, f) => { const k = fileKind(f.mime, f.name, f.is_link); m[k] = (m[k] ?? 0) + 1; return m; }, {});
   const totalSize = files.reduce((n, f) => n + (f.size ?? 0), 0);
   const globalFiles = files.filter((f) => !f.lesson_id);
   const pct = outline.length ? Math.round((done / outline.length) * 100) : 0;
@@ -84,6 +84,7 @@ export default function Apercu() {
     counts.video && `${counts.video} fichier${counts.video > 1 ? "s" : ""} vidéo`,
     counts.audio && `${counts.audio} fichier${counts.audio > 1 ? "s" : ""} audio`,
     counts.pdf && `${counts.pdf} ebook${counts.pdf > 1 ? "s" : ""} / PDF`,
+    counts.link && `${counts.link} lien${counts.link > 1 ? "s" : ""} (vidéo, Drive…)`,
     (counts.document || counts.archive || counts.image) && `${(counts.document ?? 0) + (counts.archive ?? 0) + (counts.image ?? 0)} autre${((counts.document ?? 0) + (counts.archive ?? 0) + (counts.image ?? 0)) > 1 ? "s" : ""} fichier${((counts.document ?? 0) + (counts.archive ?? 0) + (counts.image ?? 0)) > 1 ? "s" : ""}`,
     totalSize > 0 && `${formatSize(totalSize)} au total`,
     isCourse && "Certificat Okours à la fin du cours",

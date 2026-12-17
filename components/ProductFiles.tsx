@@ -2,13 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { FILE_FIELDS, fileKind, formatSize, KIND_ICON, KIND_LABEL, MAX_FILE, safeName, type ProductFile } from "@/lib/files";
+import { FILE_FIELDS, fileKind, formatSize, KIND_ICON, KIND_LABEL, saveAttachments, type Attachment, type ProductFile } from "@/lib/files";
+import { embedUrl } from "@/lib/video";
+import { AttachmentPicker } from "@/components/AttachmentPicker";
 
 const db = () => getSupabase()!;
 
 /** Ouvre un fichier privé : lien signé valable 10 minutes (la base vérifie le droit d'accès). */
-async function signedUrl(path: string): Promise<string | null> {
-  const { data } = await db().storage.from("fichiers").createSignedUrl(path, 600);
+async function signedUrl(f: ProductFile): Promise<string | null> {
+  if (f.is_link) {
+    const { data } = await db().rpc("open_product_link", { p_file: f.id });
+    return (data as string | null) ?? null;
+  }
+  if (!f.path) return null;
+  const { data } = await db().storage.from("fichiers").createSignedUrl(f.path, 600);
   return data?.signedUrl ?? null;
 }
 
@@ -20,9 +27,9 @@ export function ProductFileList({ files, access, empty }: { files: ProductFile[]
 
   async function show(f: ProductFile, download = false) {
     setErr(null);
-    const url = await signedUrl(f.path);
+    const url = await signedUrl(f);
     if (!url) return setErr("Ouverture impossible : vérifiez que vous avez bien accès à ce produit.");
-    if (download) { window.open(url, "_blank", "noopener"); return; }
+    if (download || (f.is_link && !embedUrl(url))) { window.open(url, "_blank", "noopener"); return; }
     setOpen(open?.id === f.id ? null : { id: f.id, url });
   }
 
@@ -30,7 +37,7 @@ export function ProductFileList({ files, access, empty }: { files: ProductFile[]
     <div className="pf-list">
       {err && <p className="pay-err">{err}</p>}
       {files.map((f) => {
-        const k = fileKind(f.mime, f.name);
+        const k = fileKind(f.mime, f.name, f.is_link);
         const can = access || f.is_preview;
         const playable = k === "video" || k === "audio" || k === "pdf" || k === "image";
         return (
@@ -43,13 +50,18 @@ export function ProductFileList({ files, access, empty }: { files: ProductFile[]
               </div>
               {can ? (
                 <span className="row" style={{ gap: 6 }}>
-                  {playable && <button className="btn" onClick={() => show(f)}>{open?.id === f.id ? "Fermer" : k === "pdf" ? "Lire" : k === "image" ? "Voir" : "Écouter / regarder"}</button>}
-                  <button className="btn" onClick={() => show(f, true)}>Télécharger</button>
+                  {k === "link" ? (
+                    <button className="btn" onClick={() => show(f)}>{open?.id === f.id ? "Fermer" : "Ouvrir le lien"}</button>
+                  ) : (<>
+                    {playable && <button className="btn" onClick={() => show(f)}>{open?.id === f.id ? "Fermer" : k === "pdf" ? "Lire" : k === "image" ? "Voir" : "Écouter / regarder"}</button>}
+                    <button className="btn" onClick={() => show(f, true)}>Télécharger</button>
+                  </>)}
                 </span>
               ) : <span className="pf-lock" title="Disponible après l'achat">🔒 Après l'achat</span>}
             </div>
             {open?.id === f.id && (
               <div className="pf-player">
+                {k === "link" && embedUrl(open.url) && <iframe src={embedUrl(open.url)!} title={f.name} allow="autoplay; fullscreen; picture-in-picture" allowFullScreen className="pf-embed" />}
                 {k === "video" && <video src={open.url} controls playsInline />}
                 {k === "audio" && <audio src={open.url} controls />}
                 {k === "pdf" && <iframe src={open.url} title={f.name} />}
@@ -69,7 +81,7 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
 }) {
   const [files, setFiles] = useState<ProductFile[]>([]);
   const [lesson, setLesson] = useState("");
-  const [preview, setPreview] = useState(false);
+  const [items, setItems] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -79,30 +91,19 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
   }, [productId]);
   useEffect(() => { load(); }, [load]);
 
-  async function upload(list: FileList | null) {
-    if (!list?.length) return;
-    setMsg(null);
-    let ok = 0;
-    for (const file of Array.from(list)) {
-      if (file.size > MAX_FILE) { setMsg(`« ${file.name} » dépasse 50 Mo : compressez-le ou découpez-le.`); continue; }
-      setBusy(`Envoi de « ${file.name} »…`);
-      const path = `${ownerId}/${productId}/${Date.now()}-${safeName(file.name)}`;
-      const up = await db().storage.from("fichiers").upload(path, file, { contentType: file.type || undefined });
-      if (up.error) { setMsg(`Envoi impossible pour « ${file.name} » : ${up.error.message}`); continue; }
-      const ins = await db().from("product_files").insert({
-        product_id: productId, lesson_id: lesson || null, name: file.name.slice(0, 200), path,
-        mime: file.type || null, size: file.size, is_preview: preview, position: files.length + ok + 1,
-      });
-      if (ins.error) { await db().storage.from("fichiers").remove([path]); setMsg(ins.error.message); continue; }
-      ok++;
-    }
+  async function send() {
+    if (!items.length) return;
+    setMsg(null); setBusy("Envoi en cours…");
+    const errors = await saveAttachments(db(), ownerId, productId, items, lesson || null, files.length + 1, setBusy);
     setBusy(null);
-    if (ok) setMsg(`${ok} fichier${ok > 1 ? "s" : ""} ajouté${ok > 1 ? "s" : ""}.`);
+    const ok = items.length - errors.length;
+    setItems([]);
+    setMsg(errors.length ? `${ok} ajouté(s). Problème : ${errors.join(" · ")}` : `${ok} élément${ok > 1 ? "s" : ""} ajouté${ok > 1 ? "s" : ""}.`);
     load(); onChange?.();
   }
 
   async function remove(f: ProductFile) {
-    await db().storage.from("fichiers").remove([f.path]);
+    if (f.path) await db().storage.from("fichiers").remove([f.path]);
     const { error } = await db().from("product_files").delete().eq("id", f.id);
     setMsg(error ? error.message : "Fichier supprimé.");
     load(); onChange?.();
@@ -118,33 +119,28 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
   return (
     <section className="panel pf-manager">
       <div className="row"><h3>Pièces jointes</h3><span className="spacer" /><span className="muted">{files.length} fichier{files.length > 1 ? "s" : ""}</span></div>
-      <p className="muted" style={{ fontSize: 13.5 }}>Vidéo, audio, ebook, PDF, images, archives… 50 Mo maximum par fichier. Les fichiers sont privés : seuls les acheteurs y accèdent, sauf ceux que vous marquez comme extrait gratuit.</p>
-      <div className="pf-upload">
-        {lessons.length > 0 && (
-          <label>Rattacher à<select className="field" value={lesson} onChange={(e) => setLesson(e.target.value)}>
-            <option value="">Tout le produit</option>
-            {lessons.map((l, i) => <option key={l.id} value={l.id}>Leçon {i + 1} · {l.title}</option>)}
-          </select></label>
-        )}
-        <label className="pf-check"><input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} /> Extrait gratuit (visible dans l'aperçu)</label>
-        <label className="btn primary pf-pick">
-          {busy ? "Envoi en cours…" : "+ Ajouter des fichiers"}
-          <input type="file" multiple hidden disabled={!!busy} onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
-        </label>
-      </div>
+      <p className="muted" style={{ fontSize: 13.5 }}>Vidéo, audio, ebook, PDF, images ou liens (YouTube, Google Drive…). 50 Mo maximum par fichier. Tout est privé : seuls les acheteurs y accèdent, sauf ce que vous marquez comme extrait gratuit.</p>
+      {lessons.length > 0 && (
+        <label className="pf-upload-to">Rattacher à<select className="field" value={lesson} onChange={(e) => setLesson(e.target.value)}>
+          <option value="">Tout le produit</option>
+          {lessons.map((l, i) => <option key={l.id} value={l.id}>Leçon {i + 1} · {l.title}</option>)}
+        </select></label>
+      )}
+      <AttachmentPicker compact value={items} onChange={setItems} />
+      {items.length > 0 && <div><button className="btn primary" onClick={send} disabled={!!busy}>{busy ? "Envoi en cours…" : `Envoyer ${items.length} élément${items.length > 1 ? "s" : ""}`}</button></div>}
       {busy && <p className="muted" role="status">{busy}</p>}
       {msg && <p className="muted" role="status">{msg}</p>}
       {files.length > 0 && (
         <div className="pf-list">
           {files.map((f) => {
-            const k = fileKind(f.mime, f.name);
+            const k = fileKind(f.mime, f.name, f.is_link);
             return (
               <div className="pf-item" key={f.id}>
                 <div className="pf-row">
                   <span className={`pf-ico pf-${k}`} aria-hidden="true">{KIND_ICON[k]}</span>
                   <div className="pf-meta">
                     <b>{f.name}</b>
-                    <span className="muted">{KIND_LABEL[k]} · {formatSize(f.size)}{f.lesson_id ? ` · ${lessonTitle(f.lesson_id) ?? "Leçon"}` : ""}</span>
+                    <span className="muted">{KIND_LABEL[k]}{f.size ? ` · ${formatSize(f.size)}` : ""}{f.lesson_id ? ` · ${lessonTitle(f.lesson_id) ?? "Leçon"}` : ""}</span>
                   </div>
                   <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                     <button className={f.is_preview ? "btn on" : "btn"} onClick={() => togglePreview(f)}>{f.is_preview ? "✓ Extrait gratuit" : "Rendre gratuit"}</button>
