@@ -279,14 +279,15 @@ function DeleteButton({ label = "Supprimer", onConfirm }: { label?: string; onCo
 
 /** Boutique (produits) et Cours (cours) : publier, modifier, supprimer. */
 export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "cours" }) {
-  const { isAdmin, data, note, act } = useAdminData<Product & { profiles: { full_name: string } | null }>(() => {
-    const q = db().from("products").select("id, title, kind, price_minor, currency, published, owner_id, profiles(full_name)").order("created_at", { ascending: false });
+  const { isAdmin, data, note, act } = useAdminData<Product & { chariow_product_id: string | null; profiles: { full_name: string } | null }>(() => {
+    const q = db().from("products").select("id, title, kind, price_minor, currency, published, owner_id, chariow_product_id, profiles(full_name)").order("created_at", { ascending: false });
     return scope === "cours" ? q.eq("kind", "course") : q.neq("kind", "course");
   });
   const canDelete = useCan("admin");
   const [editing, setEditing] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
+  const [chariowId, setChariowId] = useState("");
   if (!isAdmin) return null;
   const what = scope === "cours" ? "cours" : "produits";
   return (
@@ -298,8 +299,11 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
           {data.map((p) => (
             <div className="adm-row" key={p.id}>
               {editing === p.id ? (
-                <span className="row" style={{ gap: 6 }}><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" /></span>
-              ) : <span><b>{p.title}</b> <span className="muted">· {p.kind}</span></span>}
+                <span style={{ display: "grid", gap: 6 }}>
+                  <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" />
+                  {canDelete && <input className="field" value={chariowId} onChange={(e) => setChariowId(e.target.value)} placeholder="Produit Chariow (prd_… ou slug)" aria-label="Identifiant du produit Chariow" />}
+                </span>
+              ) : <span><b>{p.title}</b> <span className="muted">· {p.kind}</span><br /><span className="muted" style={{ fontSize: 12 }}>{p.chariow_product_id ? `Paiement Chariow : ${p.chariow_product_id}` : "Pas encore relié à Chariow"}</span></span>}
               <span>{p.profiles?.full_name ?? "—"}</span>
               {editing === p.id ? (
                 <span><input className="field" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Prix" /></span>
@@ -311,7 +315,12 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
                       const n = Number(price);
                       if (!title.trim() || !Number.isInteger(n) || n < 0) return;
                       setEditing(null);
-                      act(() => db().from("products").update({ title: title.trim(), price_minor: n }).eq("id", p.id), "Modifications enregistrées.");
+                      const link = chariowId.trim();
+                      act(async () => {
+                        const r = await db().from("products").update({ title: title.trim(), price_minor: n }).eq("id", p.id);
+                        if (r.error || !canDelete || link === (p.chariow_product_id ?? "")) return r;
+                        return db().rpc("admin_set_chariow_product", { target: p.id, chariow_id: link });
+                      }, "Modifications enregistrées.");
                     }}>Enregistrer</button>
                     <button className="btn" onClick={() => setEditing(null)}>Annuler</button>
                   </>
@@ -320,7 +329,7 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
                     <button className={p.published ? "btn on" : "btn"} onClick={() => act(() => db().from("products").update({ published: !p.published }).eq("id", p.id), p.published ? "Retiré de la vente." : "Publié.")}>
                       {p.published ? "Publié · retirer" : "Publier"}
                     </button>
-                    <button className="btn" onClick={() => { setEditing(p.id); setTitle(p.title); setPrice(String(p.price_minor)); }}>Modifier</button>
+                    <button className="btn" onClick={() => { setEditing(p.id); setTitle(p.title); setPrice(String(p.price_minor)); setChariowId(p.chariow_product_id ?? ""); }}>Modifier</button>
                     {canDelete && <DeleteButton onConfirm={() => act(() => db().from("products").delete().eq("id", p.id), "Supprimé.")} />}
                   </>
                 )}

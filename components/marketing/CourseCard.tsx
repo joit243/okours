@@ -28,7 +28,7 @@ export function CourseCard({ c }: { c: Course }) {
         <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{c.author.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{c.author}</p>
         <div className="ck-foot">
           <span className="ck-price">{formatPrice(c.price)}</span>
-          <BuyButton title={c.title} free={c.price === 0} />
+          <BuyButton id={c.id} title={c.title} free={c.price === 0} />
         </div>
       </div>
     </article>

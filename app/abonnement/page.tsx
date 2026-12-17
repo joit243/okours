@@ -8,10 +8,12 @@ import { isSubscriptionActive, useRole } from "@/lib/roles";
 import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
 import { formatMoney } from "@/lib/currency";
 import { loginThen } from "@/lib/links";
+import { PayForm } from "@/components/PayForm";
 
 /*
- * Prise d'abonnement. Le paiement Chariow n'est pas encore branché (clé API attendue) :
- * la demande est enregistrée « en attente » et l'équipe Okours l'active.
+ * Prise d'abonnement : paiement Chariow, puis activation automatique de 30 jours
+ * dès que Chariow confirme la vente. Si la formule n'est pas encore reliée à un produit Chariow,
+ * une demande « en attente » est envoyée et l'équipe Okours l'active.
  */
 function Abonnement() {
   const params = useSearchParams();
@@ -22,6 +24,7 @@ function Abonnement() {
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
   const plan = paid.find((p) => p.id === planId)!;
   const here = `/abonnement?plan=${planId}`;
 
@@ -53,7 +56,7 @@ function Abonnement() {
 
       <div className="sub-plans" role="radiogroup" aria-label="Formules">
         {paid.map((p) => (
-          <button key={p.id} role="radio" aria-checked={planId === p.id} className={planId === p.id ? "sub-plan on" : "sub-plan"} onClick={() => { setPlanId(p.id); setState("idle"); }}>
+          <button key={p.id} role="radio" aria-checked={planId === p.id} className={planId === p.id ? "sub-plan on" : "sub-plan"} onClick={() => { setPlanId(p.id); setState("idle"); setUnavailable(null); }}>
             <span className="sub-radio" aria-hidden="true" />
             <b>{p.name}</b>
             <span className="sub-price">{formatMoney(p.monthlyPriceUsd, "USD")} / mois</span>
@@ -76,17 +79,24 @@ function Abonnement() {
         {state === "done" ? (
           <div className="sub-ok">
             <b>Demande enregistrée.</b>
-            <p>Le paiement en ligne Chariow arrive bientôt. En attendant, l'équipe Okours active votre formule « {plan.name} » et vous recevez l'accès.</p>
+            <p>L'équipe Okours active votre formule « {plan.name} » et vous recevez l'accès.</p>
             <Link href="/compte" className="btn primary" style={{ marginTop: 10 }}>Voir mon compte</Link>
           </div>
         ) : (
           <>
-            {pending && <p className="muted" style={{ marginTop: 10 }}>Vous avez déjà une demande « {plans.find((p) => p.id === pending)?.name} » en attente. Confirmer la remplacera.</p>}
+            {pending && <p className="muted" style={{ marginTop: 10 }}>Vous avez déjà une demande « {plans.find((p) => p.id === pending)?.name} » en attente.</p>}
             {msg && <p role="alert" style={{ color: "#c0392b", marginTop: 10 }}>{msg}</p>}
-            <button className="btn primary sub-go" onClick={confirm} disabled={state === "busy"}>
-              {state === "busy" ? "Enregistrement…" : current ? `Renouveler ${plan.name} (+30 jours)` : `Choisir ${plan.name}`}
-            </button>
-            <p className="muted" style={{ fontSize: 13, marginTop: 8 }}>Le paiement en ligne sera activé dès le branchement de Chariow. Aucun montant n'est prélevé aujourd'hui.</p>
+            {unavailable ? (
+              <>
+                <p className="muted" style={{ marginTop: 10 }}>{unavailable} Vous pouvez envoyer une demande : l'équipe Okours active votre formule.</p>
+                <button className="btn primary sub-go" onClick={confirm} disabled={state === "busy"}>
+                  {state === "busy" ? "Enregistrement…" : `Demander ${plan.name}`}
+                </button>
+              </>
+            ) : (
+              <PayForm key={planId} target={{ kind: "abonnement", plan: planId }} onUnavailable={setUnavailable}
+                label={current ? `Renouveler ${plan.name} (+30 jours)` : `Payer ${plan.name} · ${formatMoney(plan.monthlyPriceUsd, "USD")}`} />
+            )}
           </>
         )}
       </section>

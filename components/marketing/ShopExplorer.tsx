@@ -74,7 +74,7 @@ export function ShopExplorer({ products }: { products: Product[] }) {
                   {p.seller && <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{p.seller.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{p.seller}</p>}
                   <div className="ck-foot">
                     <span className="ck-price">{formatPrice(p.price)}</span>
-                    <BuyButton title={p.title} free={p.price === 0} />
+                    <BuyButton id={p.id} title={p.title} free={p.price === 0} />
                   </div>
                 </div>
               </article>
