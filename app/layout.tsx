@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Nav } from "@/components/Nav";
+import { RoleProvider } from "@/lib/roles";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
+        <RoleProvider>
         <div className="app">
           <aside className="side">
             <div className="brand">
@@ -30,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </aside>
           <main>{children}</main>
         </div>
+        </RoleProvider>
       </body>
     </html>
   );

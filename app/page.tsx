@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
 import { formatMoney } from "@/lib/currency";
-import { AdminStats } from "@/components/AdminTools";
+import { AdminStats, StaffActivity } from "@/components/AdminTools";
 
 const icon = {
   courses: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3V5z" /><path d="M8 9l4 2.5L8 14z" /></svg>,
@@ -37,6 +37,7 @@ export default function Accueil() {
       </section>
 
       <AdminStats />
+      <StaffActivity />
 
       <section className="mk-section">
         <p className="mk-kicker">Fonctionnalités</p>

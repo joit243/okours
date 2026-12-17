@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { useIsAdmin } from "@/lib/admin";
+import { useCan } from "@/lib/roles";
 import { formatMoney } from "@/lib/currency";
 import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
 
 /*
  * Contrôles réservés à l'administrateur, intégrés dans les pages normales.
- * Chaque bloc ne s'affiche que pour un profil is_admin ; les autres utilisateurs ne voient rien.
+ * Modérateurs : voient l'activité et modèrent les produits. Admins : en plus, rôles, modérateurs,
+ * candidatures et suppressions. Les visiteurs et créateurs ne voient aucun de ces blocs.
  * La base vérifie aussi les droits (politiques RLS et fonctions admin).
  */
 
-type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; created_at: string };
+type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; is_moderator: boolean; created_at: string };
 type Application = { id: string; user_id: string; expertise: string; bio: string | null; status: string };
 type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; published: boolean; owner_id: string };
 type Community = { id: string; name: string; description: string | null; owner_id: string };
@@ -22,19 +23,20 @@ const ROLES = ["visiteur", "createur", "createur_pro", "membre"] as const;
 const roleLabel: Record<string, string> = { visiteur: "Visiteur", createur: "Créateur", createur_pro: "Créateur Pro", membre: "Membre" };
 const PAID = ["paye", "payé", "completed", "settled"];
 
-function Zone({ title, children, note }: { title: string; children: ReactNode; note?: string | null }) {
+function Zone({ title, children, note, badge = "Équipe" }: { title: string; children: ReactNode; note?: string | null; badge?: string }) {
   return (
     <section className="adm-zone" aria-label={title}>
-      <div className="adm-zone-head"><span className="adm-badge">Admin</span><h2>{title}</h2></div>
+      <div className="adm-zone-head"><span className="adm-badge">{badge}</span><h2>{title}</h2></div>
       {note && <p role="status" className="muted" style={{ marginBottom: 10 }}>{note}</p>}
       {children}
     </section>
   );
 }
 
-/** Charge des données seulement pour un admin, avec rechargement après chaque action. */
-function useAdminData<T>(loader: () => PromiseLike<{ data: unknown; error: { message: string } | null }>) {
-  const { isAdmin, loading } = useIsAdmin();
+/** Charge des données seulement pour l'équipe, avec rechargement après chaque action. */
+function useAdminData<T>(loader: () => PromiseLike<{ data: unknown; error: { message: string } | null }>, min: "moderateur" | "admin" = "moderateur") {
+  const isAdmin = useCan(min);
+  const loading = false;
   const [data, setData] = useState<T[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const reload = useCallback(async () => {
@@ -56,7 +58,7 @@ const db = () => getSupabase()!;
 
 /** Accueil : chiffres clés de la plateforme. */
 export function AdminStats() {
-  const { isAdmin } = useIsAdmin();
+  const isAdmin = useCan("moderateur");
   const [s, setS] = useState<{ users: number; subs: number; mrr: number; pending: number; products: number; published: number; communities: number; sales: number; commission: number } | null>(null);
   useEffect(() => {
     if (!isAdmin) return;
@@ -105,7 +107,8 @@ export function AdminStats() {
 /** Réseau : utilisateurs et abonnements. */
 export function AdminUsers() {
   const { isAdmin, data, note, act } = useAdminData<Profile>(() =>
-    db().from("profiles").select("id, full_name, role, is_trainer, is_admin, created_at").order("created_at", { ascending: false }));
+    db().from("profiles").select("id, full_name, role, is_trainer, is_admin, is_moderator, created_at").order("created_at", { ascending: false }));
+  const canEdit = useCan("admin");
   if (!isAdmin) return null;
   return (
     <Zone title="Utilisateurs et abonnements" note={note}>
@@ -115,12 +118,23 @@ export function AdminUsers() {
           <div className="adm-row" key={p.id}>
             <span><b>{p.full_name}</b></span>
             <span>
-              <select className="field" value={p.role} aria-label={`Abonnement de ${p.full_name}`}
-                onChange={(e) => act(() => db().rpc("admin_set_role", { target: p.id, new_role: e.target.value }), "Abonnement mis à jour.")}>
-                {ROLES.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
-              </select>
+              {canEdit ? (
+                <select className="field" value={p.role} aria-label={`Abonnement de ${p.full_name}`}
+                  onChange={(e) => act(() => db().rpc("admin_set_role", { target: p.id, new_role: e.target.value }), "Abonnement mis à jour.")}>
+                  {ROLES.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
+                </select>
+              ) : roleLabel[p.role] ?? p.role}
             </span>
-            <span className="tags">{p.is_admin && <span className="tag">Admin</span>}{p.is_trainer && <span className="tag">Formateur</span>}</span>
+            <span className="tags">
+              {p.is_admin && <span className="tag">Admin</span>}
+              {p.is_moderator && <span className="tag">Modérateur</span>}
+              {p.is_trainer && <span className="tag">Formateur</span>}
+              {canEdit && !p.is_admin && (
+                <button className="btn" onClick={() => act(() => db().rpc("admin_set_moderator", { target: p.id, value: !p.is_moderator }), p.is_moderator ? "Modérateur retiré." : "Modérateur nommé.")}>
+                  {p.is_moderator ? "Retirer modérateur" : "Nommer modérateur"}
+                </button>
+              )}
+            </span>
             <span className="muted">{new Date(p.created_at).toLocaleDateString("fr-FR")}</span>
           </div>
         ))}
@@ -133,6 +147,7 @@ export function AdminUsers() {
 export function AdminApplications() {
   const { isAdmin, data, note, act } = useAdminData<Application & { profiles: { full_name: string } | null }>(() =>
     db().from("trainer_applications").select("id, user_id, expertise, bio, status, profiles(full_name)").order("created_at", { ascending: false }));
+  const canDecide = useCan("admin");
   if (!isAdmin) return null;
   return (
     <Zone title="Candidatures formateur" note={note}>
@@ -143,7 +158,7 @@ export function AdminApplications() {
               <div className="row"><h3>{a.profiles?.full_name ?? "Candidat"}</h3><span className="spacer" /><span className="tag">{a.status.replace("_", " ")}</span></div>
               <p><b>Expertise :</b> {a.expertise}</p>
               {a.bio && <p className="muted">{a.bio}</p>}
-              {a.status === "en_attente" && (
+              {a.status === "en_attente" && canDecide && (
                 <div className="row">
                   <button className="btn primary" onClick={() => act(() => db().rpc("admin_review_application", { application: a.id, decision: "approuve" }), "Candidature approuvée.")}>Approuver</button>
                   <button className="btn" onClick={() => act(() => db().rpc("admin_review_application", { application: a.id, decision: "refuse" }), "Candidature refusée.")}>Refuser</button>
@@ -188,11 +203,11 @@ export function AdminProducts() {
 /** Communautés : suppression avec confirmation. */
 export function AdminCommunities() {
   const { isAdmin, data, note, act } = useAdminData<Community & { profiles: { full_name: string } | null }>(() =>
-    db().from("communities").select("id, name, description, owner_id, profiles(full_name)").order("created_at", { ascending: false }));
+    db().from("communities").select("id, name, description, owner_id, profiles(full_name)").order("created_at", { ascending: false }), "admin");
   const [pending, setPending] = useState<string | null>(null);
   if (!isAdmin) return null;
   return (
-    <Zone title="Gestion des communautés" note={note}>
+    <Zone title="Gestion des communautés" note={note} badge="Admin">
       {data.length === 0 ? <div className="empty">Aucune communauté en base pour le moment.</div> : (
         <div className="adm-table">
           <div className="adm-row adm-head"><span>Communauté</span><span>Propriétaire</span><span>Description</span><span>Action</span></div>
@@ -209,6 +224,57 @@ export function AdminCommunities() {
                   </>
                 ) : <button className="btn" onClick={() => setPending(c.id)}>Supprimer</button>}
               </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Zone>
+  );
+}
+
+type Activity = { when: string; who: string; what: string; kind: string };
+
+/** Accueil (équipe) : qui a créé un compte, pris un abonnement, ajouté un produit, acheté ou suivi un cours. */
+export function StaffActivity() {
+  const ok = useCan("moderateur");
+  const [items, setItems] = useState<Activity[] | null>(null);
+  useEffect(() => {
+    if (!ok) return;
+    (async () => {
+      const c = db();
+      const [p, pr, o] = await Promise.all([
+        c.from("profiles").select("full_name, role, created_at").order("created_at", { ascending: false }).limit(20),
+        c.from("products").select("title, kind, created_at, profiles(full_name)").order("created_at", { ascending: false }).limit(20),
+        c.from("orders").select("amount_minor, status, created_at, buyer:profiles(full_name), products(title, kind, currency)").order("created_at", { ascending: false }).limit(20),
+      ]);
+      const list: Activity[] = [];
+      for (const x of (p.data ?? []) as { full_name: string; role: string; created_at: string }[]) {
+        list.push({ when: x.created_at, who: x.full_name, kind: "Compte", what: "a créé son compte" });
+        if (x.role !== "visiteur") list.push({ when: x.created_at, who: x.full_name, kind: "Abonnement", what: `abonnement ${roleLabel[x.role] ?? x.role}` });
+      }
+      for (const x of (pr.data ?? []) as unknown as { title: string; kind: string; created_at: string; profiles: { full_name: string } | null }[])
+        list.push({ when: x.created_at, who: x.profiles?.full_name ?? "—", kind: "Produit", what: `a ajouté « ${x.title} »` });
+      for (const x of (o.data ?? []) as unknown as { amount_minor: number; status: string; created_at: string; buyer: { full_name: string } | null; products: { title: string; kind: string; currency: string } | null }[])
+        list.push({
+          when: x.created_at, who: x.buyer?.full_name ?? "—", kind: x.products?.kind === "course" ? "Cours suivi" : "Achat",
+          what: `${x.products?.kind === "course" ? "suit" : "a acheté"} « ${x.products?.title ?? "?"} » · ${x.amount_minor.toLocaleString("fr-FR")} ${x.products?.currency ?? ""} · ${x.status}`,
+        });
+      list.sort((a, b) => b.when.localeCompare(a.when));
+      setItems(list.slice(0, 30));
+    })();
+  }, [ok]);
+  if (!ok || !items) return null;
+  return (
+    <Zone title="Activité récente de la plateforme">
+      {items.length === 0 ? <div className="empty">Aucune activité pour le moment.</div> : (
+        <div className="adm-table">
+          <div className="adm-row adm-head"><span>Qui</span><span>Quoi</span><span>Type</span><span>Quand</span></div>
+          {items.map((a, i) => (
+            <div className="adm-row" key={i}>
+              <span><b>{a.who}</b></span>
+              <span>{a.what}</span>
+              <span><span className="tag">{a.kind}</span></span>
+              <span className="muted">{new Date(a.when).toLocaleDateString("fr-FR")}</span>
             </div>
           ))}
         </div>

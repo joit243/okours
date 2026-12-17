@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { useSessionUser } from "@/lib/session";
 import { AdminApplications } from "@/components/AdminTools";
+import { HiddenForStaff } from "@/components/RoleGates";
 
 // Candidature formateur. L'envoi n'est pas encore connecté à un serveur :
 // le formulaire valide les champs et affiche une confirmation locale.
@@ -46,6 +47,7 @@ export default function DevenirFormateur() {
     <>
       <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Devenir formateur</h1><p className="pg-lead">Rejoignez l'académie Okours : publiez des cours et accompagnez vos élèves.</p></header>
       <AdminApplications />
+      <HiddenForStaff>
       <form className="panel" onSubmit={onSubmit} style={{ maxWidth: 560, display: "grid", gap: 14 }} noValidate>
         <label>Nom complet<input name="name" type="text" required style={fieldStyle} /></label>
         <label>E-mail<input name="email" type="email" required style={fieldStyle} /></label>
@@ -54,6 +56,7 @@ export default function DevenirFormateur() {
         {error && <p role="alert" style={{ color: "#c0392b" }}>{error}</p>}
         <div><button className="btn primary" type="submit">Envoyer ma candidature</button></div>
       </form>
+      </HiddenForStaff>
     </>
   );
 }

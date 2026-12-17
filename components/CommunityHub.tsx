@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import type { Community } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase";
 import { useSessionUser } from "@/lib/session";
+import { useRole } from "@/lib/roles";
 
 type Channel = { id: string; name: string };
 type Server = Community & { channels: Channel[]; owner: string };
@@ -22,7 +23,10 @@ const seedMessages: Record<string, Message[]> = {
 };
 
 // Serveurs de communauté (réservés au plan Membre). Données locales : la persistance viendra avec la base de données.
-export function CommunityHub({ canCreate, initialCommunities }: { canCreate: boolean; initialCommunities?: Community[] }) {
+export function CommunityHub({ initialCommunities }: { initialCommunities?: Community[] }) {
+  // Créer un serveur : plan Membre, ou admin.
+  const { profile, view } = useRole();
+  const canCreate = view === "admin" || (view !== "visiteur" && profile?.role === "membre");
   const initial: Server[] = initialCommunities
     ? initialCommunities.map((c) => ({ ...c, owner: "", channels: [{ id: "general", name: "général" }] }))
     : seed;

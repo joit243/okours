@@ -219,3 +219,13 @@ main { min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 60px; }
 .adm-zone-head h2 { font-size: 18px; }
 .adm-badge { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--blue-deep); background: var(--cyan); padding: 3px 8px; border-radius: 999px; }
 .mk-hero + .adm-zone { margin-top: 28px; }
+
+/* Rôle affiché et sélecteur « Voir en tant que » (admin) */
+.role-box { margin-top: 18px; padding: 14px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 8px; font-size: 13px; }
+.role-pill { justify-self: start; font-weight: 800; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.role-createur { background: color-mix(in srgb, var(--blue) 14%, var(--surface)); color: var(--blue-deep); }
+.role-moderateur { background: color-mix(in srgb, var(--cyan) 30%, var(--surface)); color: var(--blue-deep); }
+.role-admin { background: var(--gradient); color: #fff; border-color: transparent; }
+.role-switch { display: grid; gap: 4px; }
+@media (max-width: 900px) { .role-box { display: flex; flex-wrap: wrap; align-items: center; margin-top: 0; padding: 8px 10px; } }
+@media (max-width: 900px) { .side { flex-wrap: wrap; } }
