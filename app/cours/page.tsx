@@ -3,6 +3,7 @@ import { listCourses } from "@/lib/repo";
 import { tracks } from "@/lib/tracks";
 import { CourseExplorer } from "@/components/marketing/CourseExplorer";
 import { Footer } from "@/components/marketing/Footer";
+import { AdminProducts } from "@/components/AdminTools";
 
 export default async function Cours() {
   const courses = await listCourses();
@@ -25,6 +26,8 @@ export default async function Cours() {
           <div><strong>{courses.filter((c) => c.price === 0).length}</strong><span>cours gratuits</span></div>
         </div>
       </section>
+
+      <div style={{ marginTop: 28 }}><AdminProducts scope="cours" /></div>
 
       {/* Catalogue */}
       <section className="mk-section" id="catalogue">

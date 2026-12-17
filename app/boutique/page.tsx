@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getStoreProducts } from "@/lib/chariow";
-import { AdminProducts } from "@/components/AdminTools";
+import { AdminProducts, AdminStores } from "@/components/AdminTools";
 import { ShopExplorer } from "@/components/marketing/ShopExplorer";
 import { Footer } from "@/components/marketing/Footer";
 import { SALES_COMMISSION_RATE } from "@/lib/plans";
@@ -46,6 +46,7 @@ export default async function Boutique() {
       </section>
 
       <AdminProducts />
+      <AdminStores />
 
       <section className="mk-section" id="catalogue">
         <p className="mk-kicker">Catalogue</p>

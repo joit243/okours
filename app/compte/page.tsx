@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
-import { useRole, viewLabel } from "@/lib/roles";
+import { isSubscriptionActive, useRole, viewLabel } from "@/lib/roles";
 import { plans } from "@/lib/plans";
 
 type Request = { id: string; plan: string; status: string; created_at: string };
@@ -117,13 +117,24 @@ export default function Compte() {
           <section className="panel">
             <h2>Mon abonnement</h2>
             <p className="price" style={{ margin: "8px 0" }}>{planName(profile.role)}</p>
+            {profile.is_suspended && <p className="role-warn" style={{ marginBottom: 8 }}>Votre compte est suspendu. Contactez l'équipe Okours.</p>}
+            {profile.role !== "visiteur" && profile.subscription_ends_at && (
+              <p className="muted" style={{ marginBottom: 8 }}>
+                {isSubscriptionActive(profile)
+                  ? `Actif jusqu'au ${new Date(profile.subscription_ends_at).toLocaleDateString("fr-FR")}`
+                  : `Expiré depuis le ${new Date(profile.subscription_ends_at).toLocaleDateString("fr-FR")} : vos espaces abonnés sont fermés.`}
+              </p>
+            )}
             {pending ? (
               <>
                 <p className="muted">Demande « {planName(pending.plan)} » : {statusLabel.en_attente.toLowerCase()}.</p>
                 <button className="btn" style={{ marginTop: 10 }} onClick={() => cancel(pending.id)}>Annuler la demande</button>
               </>
             ) : (
-              <Link href="/tarifs" className="btn primary" style={{ marginTop: 6 }}>{profile.role === "visiteur" ? "Prendre un abonnement" : "Changer d'abonnement"}</Link>
+              <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
+                {profile.role !== "visiteur" && <Link href={`/abonnement?plan=${profile.role}`} className="btn primary">Renouveler (+30 jours)</Link>}
+                <Link href="/tarifs" className={profile.role === "visiteur" ? "btn primary" : "btn"}>{profile.role === "visiteur" ? "Prendre un abonnement" : "Changer de formule"}</Link>
+              </div>
             )}
           </section>
           <section className="panel acc-links">

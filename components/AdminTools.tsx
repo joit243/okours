@@ -13,7 +13,7 @@ import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
  * La base vérifie aussi les droits (politiques RLS et fonctions admin).
  */
 
-type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; is_moderator: boolean; is_collaborator?: boolean; is_partner?: boolean; avatar_url?: string | null; city?: string | null; created_at: string };
+type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; is_moderator: boolean; is_collaborator?: boolean; is_partner?: boolean; avatar_url?: string | null; city?: string | null; created_at: string; subscription_ends_at?: string | null; is_suspended?: boolean };
 type Application = { id: string; user_id: string; expertise: string; bio: string | null; status: string };
 type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; published: boolean; owner_id: string };
 type Community = { id: string; name: string; description: string | null; owner_id: string };
@@ -113,6 +113,41 @@ const FLAGS: { id: string; label: string; key: keyof Profile }[] = [
   { id: "partenaire", label: "Partenaire", key: "is_partner" },
 ];
 
+type Act = (fn: () => PromiseLike<{ error: { message: string } | null }>, ok: string) => Promise<void>;
+
+/** Fin d'abonnement, prolongation, suspension et suppression d'un compte. */
+function PersonAccess({ p, act }: { p: Profile; act: Act }) {
+  const ends = p.subscription_ends_at ? new Date(p.subscription_ends_at) : null;
+  const active = p.role !== "visiteur" && ends !== null && ends > new Date();
+  const [date, setDate] = useState(ends ? ends.toISOString().slice(0, 10) : "");
+  const plus30 = () => {
+    const base = ends && ends > new Date() ? ends : new Date();
+    return new Date(base.getTime() + 30 * 86400000).toISOString();
+  };
+  return (
+    <div className="adm-access">
+      {p.role !== "visiteur" && (
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          <span className={active ? "tag" : "role-warn"}>{active ? `Actif jusqu'au ${ends!.toLocaleDateString("fr-FR")}` : ends ? `Expiré le ${ends.toLocaleDateString("fr-FR")}` : "Sans date de fin"}</span>
+          <input className="field adm-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={`Fin d'abonnement de ${p.full_name}`} />
+          <button className="btn" disabled={!date} onClick={() => act(() => db().rpc("admin_set_subscription_end", { target: p.id, ends_at: new Date(`${date}T23:59:59`).toISOString() }), "Date de fin modifiée.")}>Changer la date</button>
+          <button className="btn" onClick={() => act(() => db().rpc("admin_set_subscription_end", { target: p.id, ends_at: plus30() }), "30 jours ajoutés.")}>+30 jours</button>
+          {active && <button className="btn" onClick={() => act(() => db().rpc("admin_set_subscription_end", { target: p.id, ends_at: new Date().toISOString() }), "Abonnement arrêté.")}>Arrêter</button>}
+        </div>
+      )}
+      {!p.is_admin && (
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          {p.is_suspended && <span className="role-warn">Suspendu</span>}
+          <button className={p.is_suspended ? "btn primary" : "btn"} onClick={() => act(() => db().rpc("admin_set_suspended", { target: p.id, value: !p.is_suspended }), p.is_suspended ? "Accès rétabli." : "Accès révoqué.")}>
+            {p.is_suspended ? "Rétablir l'accès" : "Révoquer l'accès"}
+          </button>
+          <DeleteButton label="Supprimer le compte" onConfirm={() => act(() => db().rpc("admin_delete_user", { target: p.id }), "Compte supprimé.")} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AdminUsers() {
   const { isAdmin, data, note, act } = useAdminData<Profile>(() =>
     db().from("profiles").select("*").order("created_at", { ascending: false }));
@@ -151,6 +186,7 @@ export function AdminUsers() {
                 </select>
               ) : <span className="tag">{roleLabel[p.role] ?? p.role}</span>}
             </div>
+            {canEdit && <PersonAccess p={p} act={act} />}
             <div className="adm-flags">
               {FLAGS.map((f) => {
                 const on = Boolean(p[f.key]);
@@ -230,25 +266,64 @@ export function AdminApplications() {
   );
 }
 
-/** Boutique : modération de tous les produits, brouillons compris. */
-export function AdminProducts() {
-  const { isAdmin, data, note, act } = useAdminData<Product & { profiles: { full_name: string } | null }>(() =>
-    db().from("products").select("id, title, kind, price_minor, currency, published, owner_id, profiles(full_name)").order("created_at", { ascending: false }));
+/** Bouton de suppression en deux temps (confirmation). */
+function DeleteButton({ label = "Supprimer", onConfirm }: { label?: string; onConfirm: () => void }) {
+  const [sure, setSure] = useState(false);
+  return sure ? (
+    <span className="row" style={{ gap: 6 }}>
+      <button className="btn danger" onClick={() => { setSure(false); onConfirm(); }}>Confirmer</button>
+      <button className="btn" onClick={() => setSure(false)}>Annuler</button>
+    </span>
+  ) : <button className="btn" onClick={() => setSure(true)}>{label}</button>;
+}
+
+/** Boutique (produits) et Cours (cours) : publier, modifier, supprimer. */
+export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "cours" }) {
+  const { isAdmin, data, note, act } = useAdminData<Product & { profiles: { full_name: string } | null }>(() => {
+    const q = db().from("products").select("id, title, kind, price_minor, currency, published, owner_id, profiles(full_name)").order("created_at", { ascending: false });
+    return scope === "cours" ? q.eq("kind", "course") : q.neq("kind", "course");
+  });
+  const canDelete = useCan("admin");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [price, setPrice] = useState("");
   if (!isAdmin) return null;
+  const what = scope === "cours" ? "cours" : "produits";
   return (
-    <Zone title="Modération des produits" note={note}>
-      {data.length === 0 ? <div className="empty">Aucun produit pour le moment.</div> : (
+    <Zone title={`Gestion des ${what}`} note={note}>
+      {canDelete && <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Pour ajouter un {scope === "cours" ? "cours" : "produit"} vous-même : <a className="ok-link" style={{ margin: 0 }} href={scope === "cours" ? "/espace-createur#cours" : "/espace-createur#produit"}>tableau de bord →</a></p>}
+      {data.length === 0 ? <div className="empty">Aucun {scope === "cours" ? "cours" : "produit"} enregistré pour le moment.</div> : (
         <div className="adm-table">
-          <div className="adm-row adm-head"><span>Produit</span><span>Créateur</span><span>Prix</span><span>Statut</span></div>
+          <div className="adm-row adm-head"><span>{scope === "cours" ? "Cours" : "Produit"}</span><span>Créateur</span><span>Prix</span><span>Actions</span></div>
           {data.map((p) => (
             <div className="adm-row" key={p.id}>
-              <span><b>{p.title}</b> <span className="muted">· {p.kind}</span></span>
+              {editing === p.id ? (
+                <span className="row" style={{ gap: 6 }}><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Titre" /></span>
+              ) : <span><b>{p.title}</b> <span className="muted">· {p.kind}</span></span>}
               <span>{p.profiles?.full_name ?? "—"}</span>
-              <span>{p.price_minor.toLocaleString("fr-FR")} {p.currency}</span>
-              <span>
-                <button className={p.published ? "btn on" : "btn"} onClick={() => act(() => db().from("products").update({ published: !p.published }).eq("id", p.id), p.published ? "Produit retiré." : "Produit publié.")}>
-                  {p.published ? "Publié · retirer" : "Brouillon · publier"}
-                </button>
+              {editing === p.id ? (
+                <span><input className="field" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Prix" /></span>
+              ) : <span>{p.price_minor.toLocaleString("fr-FR")} {p.currency}</span>}
+              <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                {editing === p.id ? (
+                  <>
+                    <button className="btn primary" onClick={() => {
+                      const n = Number(price);
+                      if (!title.trim() || !Number.isInteger(n) || n < 0) return;
+                      setEditing(null);
+                      act(() => db().from("products").update({ title: title.trim(), price_minor: n }).eq("id", p.id), "Modifications enregistrées.");
+                    }}>Enregistrer</button>
+                    <button className="btn" onClick={() => setEditing(null)}>Annuler</button>
+                  </>
+                ) : (
+                  <>
+                    <button className={p.published ? "btn on" : "btn"} onClick={() => act(() => db().from("products").update({ published: !p.published }).eq("id", p.id), p.published ? "Retiré de la vente." : "Publié.")}>
+                      {p.published ? "Publié · retirer" : "Publier"}
+                    </button>
+                    <button className="btn" onClick={() => { setEditing(p.id); setTitle(p.title); setPrice(String(p.price_minor)); }}>Modifier</button>
+                    {canDelete && <DeleteButton onConfirm={() => act(() => db().from("products").delete().eq("id", p.id), "Supprimé.")} />}
+                  </>
+                )}
               </span>
             </div>
           ))}
@@ -258,29 +333,59 @@ export function AdminProducts() {
   );
 }
 
-/** Communautés : suppression avec confirmation. */
+/** Boutique : toutes les boutiques des créateurs. */
+export function AdminStores() {
+  const { isAdmin, data, note, act } = useAdminData<{ id: string; name: string; slug: string; description: string | null; profiles: { full_name: string } | null }>(() =>
+    db().from("stores").select("id, name, slug, description, profiles(full_name)").order("created_at", { ascending: false }), "admin");
+  if (!isAdmin) return null;
+  return (
+    <Zone title="Boutiques des créateurs" note={note} badge="Admin">
+      {data.length === 0 ? <div className="empty">Aucune boutique créée pour le moment.</div> : (
+        <div className="adm-table">
+          <div className="adm-row adm-head"><span>Boutique</span><span>Propriétaire</span><span>Adresse</span><span>Action</span></div>
+          {data.map((b) => (
+            <div className="adm-row" key={b.id}>
+              <span><b>{b.name}</b></span>
+              <span>{b.profiles?.full_name ?? "—"}</span>
+              <span className="muted">/{b.slug}</span>
+              <span><DeleteButton label="Fermer la boutique" onConfirm={() => act(() => db().from("stores").delete().eq("id", b.id), "Boutique fermée.")} /></span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Zone>
+  );
+}
+
+/** Communautés : renommer, supprimer. */
 export function AdminCommunities() {
   const { isAdmin, data, note, act } = useAdminData<Community & { profiles: { full_name: string } | null }>(() =>
     db().from("communities").select("id, name, description, owner_id, profiles(full_name)").order("created_at", { ascending: false }), "admin");
-  const [pending, setPending] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
   if (!isAdmin) return null;
   return (
     <Zone title="Gestion des communautés" note={note} badge="Admin">
       {data.length === 0 ? <div className="empty">Aucune communauté en base pour le moment.</div> : (
         <div className="adm-table">
-          <div className="adm-row adm-head"><span>Communauté</span><span>Propriétaire</span><span>Description</span><span>Action</span></div>
+          <div className="adm-row adm-head"><span>Communauté</span><span>Propriétaire</span><span>Description</span><span>Actions</span></div>
           {data.map((c) => (
             <div className="adm-row" key={c.id}>
-              <span><b>{c.name}</b></span>
+              {editing === c.id ? <span><input className="field" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nom" /></span> : <span><b>{c.name}</b></span>}
               <span>{c.profiles?.full_name ?? "—"}</span>
               <span className="muted">{c.description || "—"}</span>
-              <span className="row" style={{ gap: 6 }}>
-                {pending === c.id ? (
+              <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                {editing === c.id ? (
                   <>
-                    <button className="btn primary" onClick={() => { setPending(null); act(() => db().from("communities").delete().eq("id", c.id), "Communauté supprimée."); }}>Confirmer</button>
-                    <button className="btn" onClick={() => setPending(null)}>Annuler</button>
+                    <button className="btn primary" onClick={() => { if (!name.trim()) return; setEditing(null); act(() => db().from("communities").update({ name: name.trim() }).eq("id", c.id), "Communauté renommée."); }}>Enregistrer</button>
+                    <button className="btn" onClick={() => setEditing(null)}>Annuler</button>
                   </>
-                ) : <button className="btn" onClick={() => setPending(c.id)}>Supprimer</button>}
+                ) : (
+                  <>
+                    <button className="btn" onClick={() => { setEditing(c.id); setName(c.name); }}>Renommer</button>
+                    <DeleteButton onConfirm={() => act(() => db().from("communities").delete().eq("id", c.id), "Communauté supprimée.")} />
+                  </>
+                )}
               </span>
             </div>
           ))}

@@ -18,7 +18,7 @@ export const VIEWS: View[] = ["visiteur", "createur", "moderateur", "admin"];
 export const viewLabel: Record<View, string> = { visiteur: "Visiteur", createur: "Créateur", moderateur: "Modérateur", admin: "Admin" };
 const RANK: Record<View, number> = { visiteur: 0, createur: 1, moderateur: 2, admin: 3 };
 
-export type Profile = { full_name: string; role: string; is_admin: boolean; is_moderator: boolean; is_trainer?: boolean; is_collaborator?: boolean; is_partner?: boolean; avatar_url?: string | null; bio?: string | null; city?: string | null; country_code?: string | null };
+export type Profile = { full_name: string; role: string; is_admin: boolean; is_moderator: boolean; is_trainer?: boolean; is_collaborator?: boolean; is_partner?: boolean; avatar_url?: string | null; bio?: string | null; city?: string | null; country_code?: string | null; subscription_ends_at?: string | null; is_suspended?: boolean };
 type Ctx = {
   user: SessionUser;
   profile: Profile | null;
@@ -35,11 +35,16 @@ type Ctx = {
 const RoleContext = createContext<Ctx>({ user: null, profile: null, loading: true, actual: "visiteur", view: "visiteur", setPreview: () => {}, refresh: () => {} });
 const PREVIEW_KEY = "okours-preview-view";
 
+/** Abonnement en cours : formule payante, date de fin dans le futur, compte non suspendu. */
+export function isSubscriptionActive(p: Profile | null) {
+  return Boolean(p && p.role !== "visiteur" && !p.is_suspended && p.subscription_ends_at && new Date(p.subscription_ends_at) > new Date());
+}
+
 function actualView(p: Profile | null): View {
-  if (!p) return "visiteur";
+  if (!p || p.is_suspended) return "visiteur";
   if (p.is_admin) return "admin";
   if (p.is_moderator) return "moderateur";
-  return p.role === "visiteur" ? "visiteur" : "createur";
+  return isSubscriptionActive(p) ? "createur" : "visiteur";
 }
 
 export function RoleProvider({ children }: { children: ReactNode }) {

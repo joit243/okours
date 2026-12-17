@@ -20,7 +20,7 @@ const items: { href: string; label: string; min?: View; max?: View }[] = [
 
 export function Nav() {
   const path = usePathname();
-  const { user, view, actual, loading, setPreview } = useRole();
+  const { user, profile, view, actual, loading, setPreview } = useRole();
   const visible = items.filter((i) => RANK[view] >= RANK[i.min ?? "visiteur"] && RANK[view] <= RANK[i.max ?? "admin"]);
   // L'équipe voit les candidatures sur la page formateur : on renomme le lien pour elle.
   const label = (i: (typeof items)[number]) => (i.href === "/devenir-formateur" && RANK[view] >= RANK.moderateur ? "Candidatures formateur" : i.label);
@@ -44,6 +44,10 @@ export function Nav() {
         <div className="role-box">
           <span className="muted">{user ? "Connecté en tant que" : "Vous naviguez en"}</span>
           <span className={`role-pill role-${view}`}>{viewLabel[view]}</span>
+          {profile?.is_suspended && <span className="role-warn">Compte suspendu par l'administrateur</span>}
+          {!profile?.is_suspended && profile && profile.role !== "visiteur" && actual === "visiteur" && (
+            <Link href={`/abonnement?plan=${profile.role}`} className="role-warn">Abonnement expiré · Renouveler</Link>
+          )}
           {actual === "admin" && (
             <label className="role-switch">
               <span className="muted">Voir en tant que</span>
