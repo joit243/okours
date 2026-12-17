@@ -201,3 +201,14 @@ main { min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 60px; }
   .side-foot { display: none; }
   .mk-ticker { margin-left: -16px; margin-right: -16px; }
 }
+
+/* ===== Espace administrateur ===== */
+.adm-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.adm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.adm-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; display: grid; gap: 6px; }
+.adm-stat span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.adm-stat strong { font: 800 26px var(--display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.adm-table { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow-x: auto; }
+.adm-row { display: grid; grid-template-columns: minmax(180px, 2fr) minmax(150px, 1.4fr) minmax(120px, 1fr) minmax(120px, 1fr); gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); min-width: 620px; }
+.adm-row:first-child { border-top: 0; }
+.adm-head { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }

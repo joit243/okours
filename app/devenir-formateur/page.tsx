@@ -1,14 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { useSessionUser } from "@/lib/session";
 
 // Candidature formateur. L'envoi n'est pas encore connecté à un serveur :
 // le formulaire valide les champs et affiche une confirmation locale.
 export default function DevenirFormateur() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useSessionUser();
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const name = String(data.get("name") ?? "").trim();
@@ -19,6 +22,13 @@ export default function DevenirFormateur() {
       return;
     }
     setError(null);
+    const supabase = getSupabase();
+    if (supabase) {
+      if (!user) return setError("Connectez-vous d'abord pour envoyer votre candidature.");
+      const bio = String(data.get("bio") ?? "").trim();
+      const { error: insertError } = await supabase.from("trainer_applications").insert({ user_id: user.id, expertise: topic, bio: bio || null });
+      if (insertError) return setError(insertError.message);
+    }
     setSent(true);
   }
 
