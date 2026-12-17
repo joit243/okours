@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { getSupabase } from "@/lib/supabase";
 import { useRole } from "@/lib/roles";
 import type { PlanId } from "@/lib/plans";
@@ -28,6 +29,7 @@ export function PayForm({ target, label, onUnavailable }: { target: Target; labe
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
+  const [checkout, setCheckout] = useState<{ url: string; ref: string } | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,7 +46,8 @@ export function PayForm({ target, label, onUnavailable }: { target: Target; labe
         firstName: f.get("first"), lastName: f.get("last"), phone: f.get("phone"), countryCode: f.get("country"),
       }),
     }).catch(() => null);
-    const json = (await res?.json().catch(() => null)) as { url?: string; redirect?: string; status?: string; message?: string; error?: string } | null;
+    const json = (await res?.json().catch(() => null)) as { url?: string; ref?: string; redirect?: string; status?: string; message?: string; error?: string } | null;
+    if (json?.url && json.ref) { setBusy(false); setCheckout({ url: json.url, ref: json.ref }); return; }
     if (json?.url) { window.location.href = json.url; return; }
     if (json?.redirect) { window.location.href = json.redirect; return; }
     setBusy(false);
@@ -55,6 +58,8 @@ export function PayForm({ target, label, onUnavailable }: { target: Target; labe
   }
 
   return (
+    <>
+    {checkout && <PayModal url={checkout.url} reference={checkout.ref} onClose={() => setCheckout(null)} />}
     <form className="pay-form" onSubmit={submit}>
       <div className="pay-row">
         <label>Prénom<input name="first" required maxLength={50} defaultValue={first ?? ""} autoComplete="given-name" /></label>
@@ -71,7 +76,73 @@ export function PayForm({ target, label, onUnavailable }: { target: Target; labe
       {msg && <p role="alert" className="pay-err">{msg}</p>}
       {ok && <p className="sub-ok">{ok}</p>}
       <button className="btn primary" disabled={busy}>{busy ? "Ouverture du paiement…" : label}</button>
-      <p className="muted pay-note">Paiement sécurisé par Chariow : Mobile Money ou carte. Vous revenez sur Okours une fois le paiement terminé.</p>
+      <p className="muted pay-note">Paiement sécurisé par Chariow : Mobile Money ou carte, sans quitter Okours.</p>
     </form>
+    </>
+  );
+}
+
+type Verified = { status?: string; kind?: string; plan?: string | null; error?: string };
+
+/**
+ * Fenêtre de paiement : la page Chariow s'affiche dans Okours (iframe autorisée par Chariow).
+ * Okours vérifie le paiement côté serveur toutes les 4 secondes et affiche le résultat ici même.
+ */
+function PayModal({ url, reference, onClose }: { url: string; reference: string; onClose: () => void }) {
+  const { refresh } = useRole();
+  const [res, setRes] = useState<Verified | null>(null);
+  const paid = res?.status === "payee";
+  const failed = res?.status === "echouee" || res?.status === "abandonnee";
+
+  const verify = useCallback(async () => {
+    const { data } = (await getSupabase()?.auth.getSession()) ?? { data: { session: null } };
+    const r = await fetch("/api/chariow/verifier", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` },
+      body: JSON.stringify({ ref: reference }),
+    }).then((x) => x.json() as Promise<Verified>).catch((): Verified => ({}));
+    setRes(r);
+    if (r.status === "payee") refresh();
+    return r.status;
+  }, [reference, refresh]);
+
+  useEffect(() => {
+    if (paid || failed) return;
+    const t = setInterval(verify, 4000);
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.okours === "paiement" && e.data?.ref === reference) verify();
+    };
+    window.addEventListener("message", onMsg);
+    document.body.style.overflow = "hidden";
+    return () => { clearInterval(t); window.removeEventListener("message", onMsg); document.body.style.overflow = ""; };
+  }, [verify, paid, failed, reference]);
+
+  return (
+    <div className="pay-modal" role="dialog" aria-modal="true" aria-label="Paiement Chariow">
+      <div className="pay-modal-box">
+        <div className="pay-modal-head">
+          <b>{paid ? "Paiement confirmé" : "Paiement sécurisé · Chariow"}</b>
+          <button type="button" className="btn" onClick={onClose}>{paid ? "Fermer" : "Annuler"}</button>
+        </div>
+        {paid ? (
+          <div className="pay-modal-done">
+            <h2>Merci, c'est payé ✓</h2>
+            {res?.kind === "abonnement"
+              ? <><p>Votre formule est active pour 30 jours.</p><Link className="btn primary" href="/espace-createur">Ouvrir mon espace créateur</Link></>
+              : <><p>Votre achat est enregistré. Chariow vous envoie aussi le lien d'accès par e-mail.</p><Link className="btn primary" href="/compte">Voir mon compte</Link></>}
+          </div>
+        ) : failed ? (
+          <div className="pay-modal-done">
+            <h2>Paiement non abouti</h2>
+            <p>Aucun montant n'a été validé. Vous pouvez fermer cette fenêtre et réessayer.</p>
+          </div>
+        ) : (
+          <>
+            <iframe className="pay-frame" src={url} title="Paiement Chariow" allow="payment" />
+            <p className="muted pay-note">Validez le paiement sur votre téléphone si on vous le demande : cette fenêtre se met à jour toute seule. La page ne s'affiche pas ? <a className="ok-link" style={{ margin: 0 }} href={url} target="_blank" rel="noopener noreferrer">Ouvrir le paiement dans un nouvel onglet</a></p>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

@@ -25,6 +25,14 @@ type CheckoutResponse = {
   };
 };
 
+/** Adresses https d'Okours autorisées à afficher la page de paiement Chariow (4 au maximum). */
+function embedOrigins(origin: string): string[] {
+  const list = [origin, "https://okours-okours.vercel.app", "https://okours-git-espace-admin-okours.vercel.app"]
+    .map((o) => o.toLowerCase().replace(/\/+$/, ""))
+    .filter((o) => /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(o));
+  return [...new Set(list)].slice(0, 4);
+}
+
 const clean = (s: unknown, max = 50) => (typeof s === "string" ? s.trim().slice(0, max) : "");
 
 /** Lance un paiement Chariow pour l'utilisateur connecté et renvoie l'adresse de la page de paiement. */
@@ -81,6 +89,8 @@ export async function POST(req: NextRequest) {
         last_name: lastName,
         phone: { number: phone, country_code: countryCode },
         redirect_url: `${origin}/paiement/merci?ref=${ref}`,
+        // La page de paiement Chariow s'affiche dans une fenêtre sur Okours (iframe autorisée pour ces adresses).
+        embed_origins: embedOrigins(origin),
         custom_metadata: { okours_ref: ref, user_id: user.id, kind: b.kind, ...(plan ? { plan } : {}), ...(productId ? { product_id: productId } : {}) },
         ...(ip ? { customer_ip: ip } : {}),
       },
@@ -101,7 +111,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: "payee", redirect: `/paiement/merci?ref=${ref}` });
     }
     if (!co.payment.checkout_url) throw new PaymentError("Chariow n'a pas renvoyé de page de paiement.", 502);
-    return NextResponse.json({ status: "paiement", url: co.payment.checkout_url });
+    return NextResponse.json({ status: "paiement", url: co.payment.checkout_url, ref });
   } catch (e) {
     const err = e instanceof PaymentError ? e : new PaymentError("Erreur inattendue, réessayez.", 500);
     if (!(e instanceof PaymentError)) console.error("checkout", e);

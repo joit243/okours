@@ -17,6 +17,11 @@ function Merci() {
   const [res, setRes] = useState<Result | null>(null);
   const [tries, setTries] = useState(0);
 
+  // Affichée dans la fenêtre de paiement d'Okours : on prévient la page principale.
+  useEffect(() => {
+    if (ref && window.parent !== window) window.parent.postMessage({ okours: "paiement", ref }, window.location.origin);
+  }, [ref]);
+
   useEffect(() => {
     if (loading || !user || !ref) return;
     let stop = false;

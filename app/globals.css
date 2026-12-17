@@ -579,3 +579,10 @@ main { overflow-x: clip; }
 .pay-note { font-size: 12.5px; }
 .pay-status { display: grid; gap: 12px; max-width: 620px; padding: 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); }
 .pay-status h1 { font: 800 28px var(--display); letter-spacing: -.02em; }
+.pay-modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(6, 14, 40, .62); backdrop-filter: blur(4px); }
+.pay-modal-box { width: min(560px, 100%); max-height: calc(100dvh - 32px); display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 14px; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+.pay-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pay-frame { width: 100%; height: min(680px, calc(100dvh - 170px)); border: 0; border-radius: 14px; background: #fff; }
+.pay-modal-done { display: grid; gap: 10px; padding: 18px 6px; justify-items: start; }
+.pay-modal-done h2 { font: 800 24px var(--display); }
+@media (max-width: 600px) { .pay-modal { padding: 0; } .pay-modal-box { border-radius: 0; height: 100dvh; max-height: none; width: 100%; } .pay-frame { height: 100%; } }
