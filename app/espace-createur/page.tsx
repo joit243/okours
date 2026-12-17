@@ -2,6 +2,7 @@ import { plans } from "@/lib/plans";
 import { getStoreProducts } from "@/lib/chariow";
 import { formatPrice } from "@/lib/data";
 import { formatMoney } from "@/lib/currency";
+import { ProductForm } from "@/components/ProductForm";
 
 // Espace créateur. L'abonnement et les paiements seront branchés sur la base de données
 // et l'authentification ; pour l'instant la page montre la structure avec des données d'exemple.
@@ -28,6 +29,9 @@ export default async function EspaceCreateur() {
           <p className="muted" style={{ fontSize: 13 }}>Non connecté à un compte pour l'instant.</p>
         </section>
       </div>
+
+      <div className="section-head"><div><h2>Ajouter un produit</h2></div></div>
+      <ProductForm />
 
       <div className="section-head"><div><h2>Mes produits</h2><p>Publiez un produit pour le rendre visible dans la boutique.</p></div></div>
       <div className="grid">

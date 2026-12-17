@@ -12,6 +12,7 @@ const items = [
   { href: "/tarifs", label: "Tarifs" },
   { href: "/espace-createur", label: "Espace créateur" },
   { href: "/devenir-formateur", label: "Devenir formateur" },
+  { href: "/connexion", label: "Connexion" },
 ];
 
 export function Nav() {

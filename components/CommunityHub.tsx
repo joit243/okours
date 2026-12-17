@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import type { Community } from "@/lib/data";
+import { getSupabase } from "@/lib/supabase";
+import { useSessionUser } from "@/lib/session";
 
 type Channel = { id: string; name: string };
 type Server = Community & { channels: Channel[]; owner: string };
@@ -32,15 +34,33 @@ export function CommunityHub({ canCreate, initialCommunities }: { canCreate: boo
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { user } = useSessionUser();
 
   const server = servers.find((s) => s.id === activeId) ?? initial[0];
   if (!server) return <p className="muted">Aucune communauté pour le moment.</p>;
   const key = `${server.id}/${channelId}`;
   const list = messages[key] ?? [];
 
-  function createServer(e: FormEvent<HTMLFormElement>) {
+  async function createServer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!newName.trim()) return setError("Donnez un nom à votre serveur.");
+    const supabase = getSupabase();
+    if (supabase && user) {
+      // Mode base de données : serveur, salon général et adhésion du créateur.
+      const { data: community, error: cErr } = await supabase.from("communities")
+        .insert({ owner_id: user.id, name: newName.trim(), description: newDesc.trim() }).select("id").single();
+      if (cErr || !community) return setError(cErr?.message ?? "Création impossible.");
+      await supabase.from("channels").insert({ community_id: community.id, name: "général" });
+      await supabase.from("memberships").insert({ community_id: community.id, user_id: user.id });
+      setServers([...servers, { id: community.id, name: newName.trim(), description: newDesc.trim(), members: 1, owner: user.email ?? "Vous",
+        channels: [{ id: "general", name: "général" }] }]);
+      setActiveId(community.id);
+      setChannelId("general");
+      setNewName("");
+      setNewDesc("");
+      setError(null);
+      return;
+    }
     const id = `s${Date.now()}`;
     const s: Server = { id, name: newName.trim(), description: newDesc.trim(), members: 1, owner: "Jooel",
       channels: [{ id: "general", name: "général" }] };
@@ -52,6 +72,7 @@ export function CommunityHub({ canCreate, initialCommunities }: { canCreate: boo
     setError(null);
   }
 
+  // Les messages restent locaux pour l'instant : l'écriture dans la table messages viendra ensuite.
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const text = draft.trim();
