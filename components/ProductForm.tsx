@@ -19,6 +19,7 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
   const { user } = useRole();
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -30,14 +31,15 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
     const price = Number(f.get("price"));
     if (!title || !Number.isInteger(price) || price < 0) return setMessage("Titre et prix entier requis.");
     setBusy(true);
-    const { error } = await supabase.from("products").insert({
+    const { data: row, error } = await supabase.from("products").insert({
       owner_id: user.id, title, kind: String(f.get("kind")), price_minor: price, currency: String(f.get("currency")),
       description: String(f.get("description") ?? "").trim() || null,
-    });
+    }).select("id").single();
     setBusy(false);
     if (error) return setMessage(error.message);
     form.reset();
-    setMessage("Produit enregistré. Il apparaîtra dans la boutique après validation par l'équipe.");
+    setCreated((row as { id: string } | null)?.id ?? null);
+    setMessage("Produit enregistré. Ajoutez maintenant ses fichiers (ebook, vidéo, audio…). Il apparaîtra dans la boutique après validation par l'équipe.");
     onCreated?.();
   }
 
@@ -54,6 +56,7 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
       </div>
       <label>Description<textarea name="description" className="field" rows={3} placeholder="Ce que l'acheteur reçoit." /></label>
       {message && <p role="status" className="muted">{message}</p>}
+      {created && <a className="btn primary" href={`/produit/${created}`} style={{ justifySelf: "start" }}>Ajouter les fichiers du produit →</a>}
       <div><button className="btn primary" type="submit" disabled={busy}>Enregistrer le produit</button></div>
     </form>
   );

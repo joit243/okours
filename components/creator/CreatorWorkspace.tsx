@@ -14,7 +14,7 @@ export function CreatorWorkspace() {
     <>
       <nav className="cr-jump" aria-label="Aller à">
         <a href="#ventes">Mes ventes</a>
-        <a href="#boutique">Ma boutique</a>
+        <a href="#boutique">Modifier ma boutique</a>
         <a href="#produit">Ajouter un produit</a>
         <a href="#cours">Ajouter un cours</a>
       </nav>

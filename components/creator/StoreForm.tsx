@@ -71,11 +71,17 @@ export function StoreForm() {
   return (
     <form className="panel cr-form" onSubmit={submit}>
       <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
-        <h3>{store ? "Ma boutique" : "Créer ma boutique"}</h3>
+        <h3>{store ? "Modifier ma boutique" : "Créer ma boutique"}</h3>
         {store && <span className={store.status === "fermee" ? "role-warn" : "tag"}>{store.status === "fermee" ? "Fermée par l'administrateur" : "Ouverte"}</span>}
         <span className="spacer" />
         {store && <Link className="btn" href={`/boutique/${store.slug}`}>Voir ma vitrine →</Link>}
       </div>
+
+      {store && (() => {
+        const missing = [!logo && "le logo", !tagline.trim() && "le slogan", !desc.trim() && "la présentation", !whatsapp.trim() && "le WhatsApp"].filter(Boolean);
+        return missing.length ? <p className="role-warn" style={{ padding: "8px 12px" }}>À compléter : {missing.join(", ")}. Modifiez les champs ci-dessous puis cliquez sur Enregistrer.</p>
+          : <p className="sub-ok">Votre vitrine est complète. Vous pouvez la modifier à tout moment.</p>;
+      })()}
 
       <div className="st-preview" style={{ ["--st" as string]: accent }}>
         <div className="st-preview-cover" />
@@ -113,7 +119,7 @@ export function StoreForm() {
       <label>WhatsApp du service client (facultatif)<input className="field" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex. : 243812345678" /></label>
 
       {msg && <p role="status" className="muted">{msg}</p>}
-      <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : store ? "Enregistrer" : "Ouvrir ma boutique"}</button></div>
+      <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : store ? "Enregistrer les modifications" : "Ouvrir ma boutique"}</button></div>
     </form>
   );
 }

@@ -64,7 +64,7 @@ export function CreatorDashboard({ version = 0 }: { version?: number }) {
           <div className="adm-row adm-head"><span>Produit</span><span>Type</span><span>Prix</span><span>Statut</span></div>
           {products.map((p) => (
             <div className="adm-row" key={p.id}>
-              <span><b>{p.title}</b></span>
+              <span><b>{p.title}</b><br /><a className="ok-link" style={{ margin: 0, fontSize: 12.5 }} href={`/produit/${p.id}`}>Aperçu, fichiers et pièces jointes →</a></span>
               <span>{kindLabel[p.kind] ?? p.kind}</span>
               <span>{p.price_minor.toLocaleString("fr-FR")} {p.currency}</span>
               <span><span className="tag">{p.published ? "Publié" : "Brouillon"}</span></span>

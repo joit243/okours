@@ -17,7 +17,10 @@ export function BuyButton({ id, title, free }: { id: string; title: string; free
   const [open, setOpen] = useState(false);
   const [unavailable, setUnavailable] = useState<string | null>(null);
   const label = free ? "S'inscrire" : "Acheter";
-  if (!user) return <Link href={loginThen(path)} className="btn primary">{label}</Link>;
+  const real = /^[0-9a-f-]{36}$/i.test(id);
+  if (!user) return <Link href={loginThen(real ? `/produit/${id}` : path)} className="btn primary">{label}</Link>;
+  // Gratuit : pas de paiement, l'accès est ouvert à tout membre connecté.
+  if (free && real) return <Link href={`/produit/${id}`} className="btn primary">{label}</Link>;
   return (
     <>
       <button type="button" className={open ? "btn on" : "btn primary"} onClick={() => { setOpen(!open); setUnavailable(null); }} aria-expanded={open}>{open ? "Fermer" : label}</button>

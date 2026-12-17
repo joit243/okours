@@ -7,10 +7,11 @@ import { useRole, VIEWS, viewLabel, type View } from "@/lib/roles";
 const RANK: Record<View, number> = { visiteur: 0, createur: 1, moderateur: 2, admin: 3 };
 
 // `min` : rôle minimum pour voir le lien. `max` : le lien disparaît au-delà (ex. « Devenir créateur »).
-const items: { href: string; label: string; min?: View; max?: View }[] = [
+const items: { href: string; label: string; min?: View; max?: View; auth?: boolean }[] = [
   { href: "/", label: "Accueil" },
   { href: "/gestion", label: "Gestion", min: "moderateur" },
   { href: "/cours", label: "Cours" },
+  { href: "/mes-cours", label: "Mes cours", auth: true },
   { href: "/boutique", label: "Boutique" },
   { href: "/tarifs", label: "Abonnements", max: "createur" },
   { href: "/reseau", label: "Réseau", min: "createur" },
@@ -22,7 +23,7 @@ const items: { href: string; label: string; min?: View; max?: View }[] = [
 export function Nav() {
   const path = usePathname();
   const { user, profile, view, actual, loading, setPreview } = useRole();
-  const visible = items.filter((i) => RANK[view] >= RANK[i.min ?? "visiteur"] && RANK[view] <= RANK[i.max ?? "admin"]);
+  const visible = items.filter((i) => (!i.auth || user) && RANK[view] >= RANK[i.min ?? "visiteur"] && RANK[view] <= RANK[i.max ?? "admin"]);
   // L'équipe voit les candidatures sur la page formateur : on renomme le lien pour elle.
   const label = (i: (typeof items)[number]) => (i.href === "/devenir-formateur" && RANK[view] >= RANK.moderateur ? "Candidatures formateur" : i.label);
 

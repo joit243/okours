@@ -17,6 +17,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
   const [lessons, setLessons] = useState<Lesson[]>([empty()]);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
 
   const set = (i: number, k: keyof Lesson, v: string) => setLessons(lessons.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const move = (i: number, d: number) => {
@@ -46,7 +47,8 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
     setBusy(false);
     if (e2) return setMsg(`Cours créé, mais les leçons n'ont pas été enregistrées : ${e2.message}`);
     setTitle(""); setDesc(""); setPrice("0"); setLessons([empty()]);
-    setMsg(`Cours enregistré avec ${filled.length} leçon${filled.length > 1 ? "s" : ""}. Il sera visible après validation par l'équipe.`);
+    setCreated(data.id);
+    setMsg(`Cours enregistré avec ${filled.length} leçon${filled.length > 1 ? "s" : ""}. Ajoutez maintenant vos vidéos, audios et ebooks. Il sera visible après validation par l'équipe.`);
     onCreated?.();
   }
 
@@ -79,6 +81,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       {msg && <p role="status" className="muted">{msg}</p>}
+      {created && <a className="btn primary" href={`/produit/${created}`} style={{ justifySelf: "start" }}>Ajouter les fichiers du cours →</a>}
       <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le cours"}</button></div>
     </form>
   );

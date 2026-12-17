@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { BuyButton } from "@/components/BuyButton";
 import { formatPrice, type Product } from "@/lib/data";
@@ -69,7 +70,7 @@ export function ShopExplorer({ products }: { products: Product[] }) {
                   {p.stock !== "Illimité" && <span className="ck-free">{p.stock}</span>}
                 </div>
                 <div className="ck-body">
-                  <h3>{p.title}</h3>
+                  <h3>{/^[0-9a-f-]{36}$/i.test(p.id) ? <Link href={`/produit/${p.id}`} className="ck-title-link">{p.title}</Link> : p.title}</h3>
                   {p.summary && <p className="muted" style={{ fontSize: 14 }}>{p.summary}</p>}
                   {p.seller && <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{p.seller.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{p.seller}</p>}
                   <div className="ck-foot">

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { useCan } from "@/lib/roles";
+import { useCan, useRole } from "@/lib/roles";
 import { formatMoney } from "@/lib/currency";
 import { BuyButton } from "@/components/BuyButton";
 import { initials, PAYMENT_METHODS, STORE_FIELDS, type Store } from "@/lib/stores";
@@ -18,6 +18,7 @@ const KIND: Record<string, string> = { digital: "Fichier", ebook: "Ebook", templ
 export default function Vitrine() {
   const { slug } = useParams<{ slug: string }>();
   const isAdmin = useCan("admin");
+  const { user } = useRole();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [owner, setOwner] = useState<Owner | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -99,6 +100,7 @@ export default function Vitrine() {
             </p>
           </div>
           <div className="st-actions">
+            {user?.id === store.owner_id && <Link className="btn primary" href="/espace-createur#boutique">Modifier ma boutique</Link>}
             {store.whatsapp && <a className="btn primary" href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noopener noreferrer">Contacter sur WhatsApp</a>}
             <button className="btn" onClick={share}>{copied ? "Lien copié ✓" : "Partager"}</button>
           </div>
@@ -133,8 +135,9 @@ export default function Vitrine() {
                 <article className="st-card" key={i.id}>
                   <div className="st-card-cover"><span>{KIND[i.kind] ?? i.kind}</span></div>
                   <div className="st-card-body">
-                    <h3>{i.title}</h3>
+                    <h3><Link href={`/produit/${i.id}`} className="ck-title-link">{i.title}</Link></h3>
                     {i.description && <p className="muted st-card-desc">{i.description}</p>}
+                    <Link href={`/produit/${i.id}`} className="ok-link" style={{ margin: 0, fontSize: 13 }}>Voir l'aperçu et le contenu →</Link>
                     <div className="ck-foot">
                       <span className="ck-price">{i.price_minor === 0 ? "Gratuit" : formatMoney(i.price_minor, i.currency)}</span>
                       <BuyButton id={i.id} title={i.title} free={i.price_minor === 0} />

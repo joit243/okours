@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { BuyButton } from "@/components/BuyButton";
 import { formatPrice, type Course } from "@/lib/data";
@@ -24,7 +25,7 @@ export function CourseCard({ c }: { c: Course }) {
       </div>
       <div className="ck-body">
         <div className="ck-meta"><span>{c.level}</span>{c.lessons > 0 && <span>{c.lessons} leçons</span>}</div>
-        <h3>{c.title}</h3>
+        <h3>{/^[0-9a-f-]{36}$/i.test(c.id) ? <Link href={`/produit/${c.id}`} className="ck-title-link">{c.title}</Link> : c.title}</h3>
         <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{c.author.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{c.author}</p>
         <div className="ck-foot">
           <span className="ck-price">{formatPrice(c.price)}</span>
