@@ -8,7 +8,11 @@ export const courses: Course[] = [
   { id: "c1", title: "Lancer une boutique en ligne en 30 jours", author: "Awa Diallo", category: "Business", level: "Débutant", price: 25000, lessons: 18 },
   { id: "c2", title: "Montage vidéo pour les réseaux sociaux", author: "Jooel", category: "Création", level: "Intermédiaire", price: 15000, lessons: 24 },
   { id: "c3", title: "Vendre avec Mobile Money", author: "Kofi Mensah", category: "Business", level: "Débutant", price: 0, lessons: 9 },
-  { id: "c4", title: "IA générative pour créateurs", author: "Mariam Traoré", category: "Tech", level: "Avancé", price: 35000, lessons: 12 },
+  { id: "c4", title: "IA générative pour créateurs", author: "Mariam Traoré", category: "Tech & IA", level: "Avancé", price: 35000, lessons: 12 },
+  { id: "c5", title: "Publicité Facebook et Instagram rentable", author: "Ibrahim Sow", category: "Marketing", level: "Intermédiaire", price: 20000, lessons: 16 },
+  { id: "c6", title: "Écrire et vendre son premier ebook", author: "Grâce Mbala", category: "Création", level: "Débutant", price: 10000, lessons: 11 },
+  { id: "c7", title: "Créer un site sans coder", author: "Yao Kouassi", category: "Tech & IA", level: "Débutant", price: 12000, lessons: 14 },
+  { id: "c8", title: "Construire sa marque personnelle", author: "Fatou Ndiaye", category: "Marketing", level: "Tous niveaux", price: 0, lessons: 8 },
 ];
 
 export const products: Product[] = [

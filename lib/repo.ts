@@ -15,7 +15,8 @@ export async function listCourses(): Promise<Course[]> {
     .eq("kind", "course")
     .eq("published", true)
     .order("created_at", { ascending: false });
-  if (error || !data) return sampleCourses;
+  // Tant qu'aucun cours n'est publié, on montre les exemples pour que la page ne soit pas vide.
+  if (error || !data || data.length === 0) return sampleCourses;
   return data.map((row) => ({
     id: row.id,
     title: row.title,

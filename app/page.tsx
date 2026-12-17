@@ -1,88 +1,132 @@
 import Link from "next/link";
 import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
 import { formatMoney } from "@/lib/currency";
+import { listCourses } from "@/lib/repo";
+import { tracks } from "@/lib/tracks";
 import { AdminStats, StaffActivity } from "@/components/AdminTools";
+import { CourseCard } from "@/components/marketing/CourseCard";
+import { Carousel } from "@/components/marketing/CourseCarousel";
+import { Footer } from "@/components/marketing/Footer";
 
-const icon = {
-  courses: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3V5z" /><path d="M8 9l4 2.5L8 14z" /></svg>,
-  shop: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8h14l-1 11H6L5 8z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>,
-  network: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="6" cy="7" r="2.5" /><circle cx="18" cy="7" r="2.5" /><circle cx="12" cy="17" r="2.5" /><path d="M8 8.5l3 6.5M16 8.5l-3 6.5" /></svg>,
-  community: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 6h16v10H9l-5 4V6z" /></svg>,
-};
-
-const features = [
-  { key: "courses" as const, title: "Des cours qui se suivent", text: "Leçons, progression et accès sécurisé. Vos élèves reprennent là où ils se sont arrêtés." },
-  { key: "shop" as const, title: "Une boutique qui vend", text: "Produits numériques, ebooks et services. Paiements par Mobile Money grâce à Chariow." },
-  { key: "network" as const, title: "Un réseau utile", text: "Trouvez des créateurs, formateurs et entrepreneurs par compétence et par pays." },
-  { key: "community" as const, title: "Des communautés vivantes", text: "Créez votre serveur, vos salons et vos annonces, dans l'esprit de Discord." },
-];
-
-export default function Accueil() {
+export default async function Accueil() {
+  const courses = await listCourses();
   const paid = plans.filter((p) => p.monthlyPriceUsd > 0);
   return (
     <>
-      <section className="mk-hero">
-        <span className="mk-eyebrow mk-rise"><b>●</b> Apprends. Applique. Gagne.</span>
-        <h1 className="mk-title mk-rise d1">Votre académie, votre boutique et votre communauté, au même endroit.</h1>
-        <p className="mk-lead mk-rise d2">Okours réunit ce que les créateurs utilisent sur plusieurs outils : cours en ligne, vente de produits, réseau et serveurs de communauté. Pour tous les pays.</p>
-        <div className="mk-cta mk-rise d3">
-          <Link href="/connexion" className="mk-btn light">Créer mon espace →</Link>
-          <Link href="/cours" className="mk-btn ghost">Explorer les cours</Link>
+      {/* 1. Héros : texte à gauche, visuel de la plateforme à droite */}
+      <section className="ok-hero">
+        <div className="ok-hero-text">
+          <span className="mk-eyebrow mk-rise"><b>●</b> L'académie des créateurs et entrepreneurs</span>
+          <h1 className="ok-hero-title mk-rise d1">Apprenez un métier. <em>Vendez votre savoir.</em></h1>
+          <p className="mk-lead mk-rise d2">Okours réunit des formations concrètes, une boutique, un réseau et des communautés. Tout ce qu'il faut pour passer de l'apprentissage aux premiers revenus.</p>
+          <div className="mk-cta mk-rise d3">
+            <Link href="/cours" className="mk-btn light">Explorer les cours →</Link>
+            <Link href="/tarifs" className="mk-btn ghost">Devenir créateur</Link>
+            <Link href="/devenir-formateur" className="mk-btn ghost">Enseigner sur Okours</Link>
+          </div>
         </div>
-        <div className="mk-proof mk-rise d3">
-          <div><strong>4</strong><span>espaces en un</span></div>
-          <div><strong>{SALES_COMMISSION_RATE * 100} %</strong><span>de commission, pas plus</span></div>
-          <div><strong>Mobile Money</strong><span>via Chariow</span></div>
+
+        <div className="ok-hero-visual mk-rise d2" aria-hidden="true">
+          <div className="ok-screen">
+            <div className="ok-screen-bar"><i /><i /><i /></div>
+            <div className="ok-screen-video"><span className="ok-play">▶</span><div className="ok-screen-caption"><b>Leçon 4</b> · Fixer le bon prix</div></div>
+            <div className="ok-progress"><span style={{ width: "62%" }} /></div>
+            <div className="ok-screen-rows"><span /><span /><span /></div>
+          </div>
+          <div className="ok-float f1"><span className="ok-dot ok-green" /> Nouvelle vente <b>+15 000 FCFA</b></div>
+          <div className="ok-float f2"><span className="ok-avatars"><i>AD</i><i>KM</i><i>FN</i></span> 128 membres en ligne</div>
+          <div className="ok-float f3"><span className="ok-dot" /> Leçon terminée ✓</div>
         </div>
       </section>
 
       <AdminStats />
       <StaffActivity />
 
+      {/* 2. Mission : texte + deux visuels */}
+      <section className="ok-split mk-section">
+        <div>
+          <p className="mk-kicker">Notre mission</p>
+          <h2 className="mk-h2">Rendre le savoir utile, et rentable.</h2>
+          <p className="mk-sub">Beaucoup de talents apprennent seuls, sans réseau ni moyen simple d'être payés. Okours rassemble au même endroit la formation, la vente et la communauté, avec des paiements adaptés à chaque pays.</p>
+          <Link href="/cours" className="ok-link">Découvrir l'académie →</Link>
+        </div>
+        <div className="ok-tiles" aria-hidden="true">
+          <div className="ok-tile ok-tile-a"><span>Apprendre</span><strong>Cours en ligne</strong></div>
+          <div className="ok-tile ok-tile-b"><span>Transmettre</span><strong>Formateurs validés</strong></div>
+        </div>
+      </section>
+
+      {/* 3. Chiffres clés */}
+      <section className="ok-stats">
+        <div><strong>4</strong><span>espaces en un : cours, boutique, réseau, communautés</span></div>
+        <div><strong>{SALES_COMMISSION_RATE * 100} %</strong><span>de commission sur les ventes, rien de plus</span></div>
+        <div><strong>Tous pays</strong><span>prix affichés dans votre devise, paiement Mobile Money</span></div>
+      </section>
+
+      {/* 4. Comment ça marche : le slogan en trois étapes */}
       <section className="mk-section">
-        <p className="mk-kicker">Fonctionnalités</p>
-        <h2 className="mk-h2">Tout ce qu'il faut pour vivre de ce que vous savez.</h2>
-        <p className="mk-sub">Plus besoin de jongler entre cinq outils. Une seule plateforme, un seul compte, un seul tableau de bord.</p>
-        <div className="mk-features">
-          {features.map((f) => (
-            <article className="mk-feature" key={f.title}>
-              <div className="mk-icon" aria-hidden="true">{icon[f.key]}</div>
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-            </article>
+        <p className="mk-kicker">Comment ça marche</p>
+        <h2 className="mk-h2">Apprends. Applique. Gagne.</h2>
+        <div className="ok-steps">
+          <div className="ok-step"><span>01</span><h3>Apprends</h3><p>Choisissez un parcours et suivez des leçons courtes, à votre rythme, depuis votre téléphone.</p></div>
+          <div className="ok-step"><span>02</span><h3>Applique</h3><p>Mettez en pratique avec des exercices et l'aide de la communauté et des formateurs.</p></div>
+          <div className="ok-step"><span>03</span><h3>Gagne</h3><p>Ouvrez votre espace créateur, vendez vos produits et encaissez par Mobile Money.</p></div>
+        </div>
+      </section>
+
+      {/* 5. Parcours */}
+      <section className="mk-section">
+        <div className="ok-head-row">
+          <div>
+            <p className="mk-kicker">Nos parcours</p>
+            <h2 className="mk-h2">Quatre parcours pour démarrer.</h2>
+          </div>
+          <Link href="/cours" className="ok-link">Tous les cours →</Link>
+        </div>
+        <div className="ok-tracks">
+          {tracks.map((t, i) => (
+            <Link href={`/cours#${t.id}`} className="ok-track" key={t.id}>
+              <span className="ok-track-n">0{i + 1}</span>
+              <h3>{t.title}</h3>
+              <p>{t.summary}</p>
+              <span className="ok-track-go">Voir le parcours →</span>
+            </Link>
           ))}
         </div>
       </section>
 
+      {/* 6. Cours à la une + impact */}
       <section className="mk-section">
-        <p className="mk-kicker">Pour qui</p>
-        <h2 className="mk-h2">Créateurs, formateurs et entrepreneurs.</h2>
-        <div className="mk-audience">
-          <article className="mk-card">
-            <span className="mk-tag">Visiteurs</span>
-            <h3>Apprendre et acheter</h3>
-            <p className="muted">Trouvez des formations et des produits, et suivez vos achats au même endroit.</p>
-            <ul><li>Cours et produits des créateurs</li><li>Accès au réseau</li><li>Rejoindre les communautés</li></ul>
-          </article>
-          <article className="mk-card">
-            <span className="mk-tag">Créateurs</span>
-            <h3>Vendre sans friction</h3>
-            <p className="muted">Publiez vos produits, encaissez et suivez vos ventes depuis votre espace créateur.</p>
-            <ul><li>Produits et services</li><li>Encaissement Mobile Money</li><li>Commission de 2 % seulement</li></ul>
-          </article>
-          <article className="mk-card">
-            <span className="mk-tag">Formateurs</span>
-            <h3>Former à votre rythme</h3>
-            <p className="muted">Candidatez pour devenir formateur à l'académie Okours et publiez vos cours.</p>
-            <ul><li>Cours et leçons</li><li>Suivi des élèves</li><li>Candidature en ligne</li></ul>
-          </article>
+        <p className="mk-kicker">À la une</p>
+        <h2 className="mk-h2">Les cours du moment.</h2>
+        <Carousel label="Cours à la une">
+          {courses.map((c) => <CourseCard c={c} key={c.id} />)}
+        </Carousel>
+        <div className="ok-impact">
+          <div><h3>Autonomie</h3><p>Des compétences concrètes, utilisables dès la première semaine.</p></div>
+          <div><h3>Revenus</h3><p>Une boutique prête à vendre et des paiements locaux, sans démarches compliquées.</p></div>
+          <div><h3>Communauté</h3><p>Des serveurs par thème pour échanger, s'entraider et trouver des partenaires.</p></div>
         </div>
       </section>
 
+      {/* 7. Nos engagements */}
+      <section className="mk-section ok-values">
+        <div>
+          <p className="mk-kicker">Nos engagements</p>
+          <h2 className="mk-h2">Une plateforme pensée pour ceux qui construisent.</h2>
+        </div>
+        <div className="ok-values-grid">
+          <div><h3>La pratique d'abord</h3><p>Chaque cours mène à un résultat concret : une offre, une page, une première vente.</p></div>
+          <div><h3>Des prix justes</h3><p>Un abonnement clair et {SALES_COMMISSION_RATE * 100} % de commission. Vous gardez l'essentiel de vos revenus.</p></div>
+          <div><h3>Des paiements locaux</h3><p>Mobile Money et devise de votre pays, grâce à Chariow.</p></div>
+          <div><h3>Des formateurs choisis</h3><p>Chaque formateur est validé par l'équipe Okours avant de publier.</p></div>
+        </div>
+      </section>
+
+      {/* 8. Abonnements */}
       <section className="mk-section">
-        <p className="mk-kicker">Tarifs</p>
-        <h2 className="mk-h2">Un abonnement mensuel, simple.</h2>
-        <p className="mk-sub">Commencez gratuitement en tant que visiteur. Passez à un abonnement quand vous êtes prêt à vendre.</p>
+        <p className="mk-kicker">Abonnements</p>
+        <h2 className="mk-h2">Apprenez gratuitement, vendez quand vous êtes prêt.</h2>
         <div className="mk-plans">
           {paid.map((p, i) => (
             <article className={`mk-plan${i === 2 ? " hot" : ""}`} key={p.id}>
@@ -95,46 +139,18 @@ export default function Accueil() {
         </div>
       </section>
 
-      <section className="mk-section">
-        <p className="mk-kicker">Comment ça marche</p>
-        <h2 className="mk-h2">Créez, vendez, grandissez.</h2>
-        <div className="mk-steps">
-          <div className="mk-step"><span>01</span><h3>Créez votre espace</h3><p>Ajoutez vos cours, vos produits et vos informations de paiement.</p></div>
-          <div className="mk-step"><span>02</span><h3>Vendez partout</h3><p>Vos clients achètent en quelques clics, avec Mobile Money.</p></div>
-          <div className="mk-step"><span>03</span><h3>Réunissez votre communauté</h3><p>Créez un serveur, des salons et des annonces pour vos clients.</p></div>
+      {/* 9. Appel à l'action */}
+      <section className="ok-final">
+        <h2>Construisez la suite dès aujourd'hui.</h2>
+        <p>Rejoignez Okours en tant qu'apprenant, créateur ou formateur.</p>
+        <div className="mk-cta" style={{ justifyContent: "center" }}>
+          <Link href="/connexion" className="mk-btn light">Commencer à apprendre</Link>
+          <Link href="/tarifs" className="mk-btn ghost">Vendre mes produits</Link>
+          <Link href="/devenir-formateur" className="mk-btn ghost">Devenir formateur</Link>
         </div>
       </section>
 
-      <section className="mk-ticker" aria-label="Types de produits">
-        <div className="mk-ticker-track">
-          {["Cours en ligne", "Ebooks", "Templates", "Coaching", "Logiciels", "Communautés", "Licences", "Bundles"].concat(["Cours en ligne", "Ebooks", "Templates", "Coaching", "Logiciels", "Communautés", "Licences", "Bundles"]).map((t, i) => (
-            <span key={i}>{t}</span>
-          ))}
-        </div>
-      </section>
-
-      <section className="mk-final">
-        <div>
-          <h2>Prêt à transformer votre savoir en revenu ?</h2>
-          <p className="muted" style={{ marginTop: 10 }}>Créez votre espace en quelques minutes. Commencez gratuitement.</p>
-        </div>
-        <Link href="/connexion" className="mk-btn primary">Créer mon espace →</Link>
-      </section>
-
-      <footer className="mk-footer">
-        <div className="mk-footer-top">
-          <div><strong>Okours academy</strong><p className="muted">Apprends. Applique. Gagne.</p></div>
-          <nav aria-label="Pied de page">
-            <Link href="/cours">Cours</Link>
-            <Link href="/boutique">Boutique</Link>
-            <Link href="/reseau">Réseau</Link>
-            <Link href="/communautes">Communautés</Link>
-            <Link href="/tarifs">Tarifs</Link>
-            <Link href="/devenir-formateur">Devenir formateur</Link>
-          </nav>
-        </div>
-        <p className="muted" style={{ fontSize: 13 }}>© {new Date().getFullYear()} Okours academy. Tous droits réservés.</p>
-      </footer>
+      <Footer />
     </>
   );
 }
