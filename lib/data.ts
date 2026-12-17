@@ -1,5 +1,5 @@
 export type Course = { id: string; title: string; author: string; category: string; level: string; price: number; lessons: number };
-export type Product = { id: string; title: string; type: string; price: number; stock: string };
+export type Product = { id: string; title: string; type: string; price: number; stock: string; seller?: string; summary?: string };
 export type Member = { id: string; name: string; role: string; city: string; skills: string[] };
 export type Community = { id: string; name: string; description: string; members: number };
 
@@ -16,9 +16,14 @@ export const courses: Course[] = [
 ];
 
 export const products: Product[] = [
-  { id: "p1", title: "Pack 50 templates Canva", type: "Digital", price: 5000, stock: "Illimité" },
-  { id: "p2", title: "Guide ebook : vendre en FCFA", type: "Ebook", price: 3000, stock: "Illimité" },
-  { id: "p3", title: "Coaching 1 h en visio", type: "Service", price: 20000, stock: "5 créneaux" },
+  { id: "p1", title: "Pack 50 templates Canva", type: "Template", price: 5000, stock: "Illimité", seller: "Fatou Ndiaye", summary: "Publications et stories prêtes à personnaliser." },
+  { id: "p2", title: "Guide : vendre en FCFA", type: "Ebook", price: 3000, stock: "Illimité", seller: "Kofi Mensah", summary: "Prix, Mobile Money et premières ventes." },
+  { id: "p3", title: "Coaching 1 h en visio", type: "Coaching", price: 20000, stock: "5 créneaux", seller: "Awa Diallo", summary: "Un plan d'action clair pour votre projet." },
+  { id: "p4", title: "Presets Lightroom Afro Glow", type: "Fichier", price: 4000, stock: "Illimité", seller: "Yao Kouassi", summary: "12 réglages pour des portraits lumineux." },
+  { id: "p5", title: "Kit du créateur vidéo", type: "Bundle", price: 15000, stock: "Illimité", seller: "Jooel", summary: "Transitions, musiques libres et modèles de miniatures." },
+  { id: "p6", title: "Licence plugin de réservation", type: "Licence", price: 25000, stock: "Illimité", seller: "Ibrahim Sow", summary: "Prise de rendez-vous pour votre site." },
+  { id: "p7", title: "Ebook : 30 idées de contenus", type: "Ebook", price: 2000, stock: "Illimité", seller: "Grâce Mbala", summary: "Un mois de publications sans page blanche." },
+  { id: "p8", title: "Modèle Notion « Business »", type: "Template", price: 6000, stock: "Illimité", seller: "Mariam Traoré", summary: "Clients, ventes et tâches au même endroit." },
 ];
 
 export const members: Member[] = [

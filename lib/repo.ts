@@ -33,17 +33,20 @@ export async function listProducts(): Promise<Product[]> {
   if (!supabase) return sampleProducts;
   const { data, error } = await supabase
     .from("products")
-    .select("id, title, kind, price_minor")
+    .select("id, title, kind, price_minor, profiles(full_name)")
     .eq("published", true)
     .neq("kind", "course")
     .order("created_at", { ascending: false });
-  if (error || !data) return sampleProducts;
+  // Tant qu'aucun produit n'est publié, on montre les exemples pour que la boutique ne soit pas vide.
+  if (error || !data || data.length === 0) return sampleProducts;
+  const kindLabel: Record<string, string> = { digital: "Fichier", ebook: "Ebook", service: "Coaching" };
   return data.map((row) => ({
     id: row.id,
     title: row.title,
-    type: row.kind,
+    type: kindLabel[row.kind] ?? row.kind,
     price: row.price_minor,
     stock: "Illimité",
+    seller: (row.profiles as unknown as { full_name: string } | null)?.full_name,
   }));
 }
 
