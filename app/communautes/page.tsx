@@ -39,7 +39,7 @@ export default async function Communautes() {
           <p className="mk-lead">Des espaces privés pour échanger, poser vos questions, suivre des lives et relever des défis avec des créateurs et entrepreneurs comme vous.</p>
           <div className="mk-cta">
             <a href="#espace" className="mk-btn light">Entrer dans l'espace ↓</a>
-            <a href="#creer" className="mk-btn ghost">Créer ma communauté</a>
+            <a href="/communautes?creer=1#espace" className="mk-btn ghost">Créer ma communauté</a>
           </div>
         </div>
         <div className="ok-hero-mini" aria-hidden="true">
@@ -110,8 +110,8 @@ export default async function Communautes() {
         <h2>Créez votre propre communauté.</h2>
         <p>Avec le plan Membre, ouvrez votre espace : salons, lives, défis et ressources pour vos clients et vos élèves.</p>
         <div className="mk-cta" style={{ justifyContent: "center" }}>
-          <Link href="/tarifs" className="mk-btn light">Voir le plan Membre</Link>
-          <Link href="/connexion" className="mk-btn ghost">Créer mon compte</Link>
+          <Link href="/abonnement?plan=membre" className="mk-btn light">Prendre le plan Membre</Link>
+          <a href="/communautes?creer=1#espace" className="mk-btn ghost">Créer ma communauté</a>
         </div>
       </section>
 

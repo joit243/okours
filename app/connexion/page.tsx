@@ -1,15 +1,22 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { useSessionUser } from "@/lib/session";
 
 // Connexion et inscription par e-mail et mot de passe, via Supabase Auth.
-export default function Connexion() {
+// ?suite=/chemin renvoie la personne là où elle allait après la connexion.
+function ConnexionForm() {
   const { user, loading } = useSessionUser();
-  const [mode, setMode] = useState<"connexion" | "inscription">("connexion");
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = params.get("suite")?.startsWith("/") ? params.get("suite")! : "/compte";
+  const [mode, setMode] = useState<"connexion" | "inscription">(params.get("mode") === "inscription" ? "inscription" : "connexion");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (!loading && user) router.replace(next); }, [user, loading, next, router]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -20,53 +27,49 @@ export default function Connexion() {
     const password = String(f.get("password") ?? "");
     const name = String(f.get("name") ?? "").trim();
     if (!email || password.length < 8) return setMessage("E-mail requis, mot de passe d'au moins 8 caractères.");
+    if (mode === "inscription" && !name) return setMessage("Indiquez votre nom complet.");
 
     setBusy(true);
     setMessage(null);
     const result = mode === "connexion"
       ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { data: { full_name: name || "Membre" } } });
+      : await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
     setBusy(false);
 
     if (result.error) return setMessage(result.error.message);
-    setMessage(mode === "connexion" ? "Connecté." : "Compte créé. Vérifiez votre e-mail si la confirmation est activée.");
+    if (mode === "inscription" && !result.data.session) return setMessage("Compte créé. Ouvrez l'e-mail de confirmation, puis connectez-vous.");
+    router.replace(next);
   }
 
-  async function signOut() {
-    await getSupabase()?.auth.signOut();
-    setMessage("Déconnecté.");
-  }
-
-  if (loading) return <p className="muted">Chargement…</p>;
-
-  if (user) {
-    return (
-      <div className="panel" style={{ maxWidth: 480 }}>
-        <h1>Vous êtes connecté</h1>
-        <p className="muted" style={{ margin: "10px 0 16px" }}>{user.email}</p>
-        <button className="btn" onClick={signOut}>Se déconnecter</button>
-      </div>
-    );
-  }
+  if (loading || user) return <p className="muted">Chargement…</p>;
 
   return (
-    <>
-      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>{mode === "connexion" ? "Connexion" : "Créer un compte"}</h1></header>
-      <form className="panel" onSubmit={onSubmit} style={{ maxWidth: 480, display: "grid", gap: 14 }}>
-        {mode === "inscription" && (
-          <label>Nom complet<input name="name" type="text" className="field" /></label>
-        )}
-        <label>E-mail<input name="email" type="email" required className="field" /></label>
-        <label>Mot de passe<input name="password" type="password" required minLength={8} className="field" /></label>
-        {message && <p role="status" className="muted">{message}</p>}
-        <div className="row">
-          <button className="btn primary" type="submit" disabled={busy}>{mode === "connexion" ? "Se connecter" : "Créer mon compte"}</button>
-          <span className="spacer" />
-          <button type="button" className="btn" onClick={() => setMode(mode === "connexion" ? "inscription" : "connexion")}>
-            {mode === "connexion" ? "Pas de compte ?" : "J'ai déjà un compte"}
-          </button>
+    <div className="auth-wrap">
+      <div className="auth-side">
+        <span className="brand-mark" aria-hidden="true">ok.</span>
+        <h1>{mode === "connexion" ? "Bon retour sur Okours" : "Rejoignez Okours"}</h1>
+        <p>Apprenez, vendez vos produits et rejoignez des communautés, avec un seul compte.</p>
+        <ul>
+          <li>Accès aux cours et à la boutique</li>
+          <li>Abonnement créateur quand vous êtes prêt</li>
+          <li>Candidature formateur en ligne</li>
+        </ul>
+      </div>
+      <form className="panel auth-form" onSubmit={onSubmit}>
+        <div className="auth-switch" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === "connexion"} className={mode === "connexion" ? "on" : ""} onClick={() => setMode("connexion")}>Connexion</button>
+          <button type="button" role="tab" aria-selected={mode === "inscription"} className={mode === "inscription" ? "on" : ""} onClick={() => setMode("inscription")}>Créer un compte</button>
         </div>
+        {mode === "inscription" && <label>Nom complet<input name="name" type="text" className="field" autoComplete="name" /></label>}
+        <label>E-mail<input name="email" type="email" required className="field" autoComplete="email" /></label>
+        <label>Mot de passe<input name="password" type="password" required minLength={8} className="field" autoComplete={mode === "connexion" ? "current-password" : "new-password"} /></label>
+        {message && <p role="status" className="auth-msg">{message}</p>}
+        <button className="btn primary" type="submit" disabled={busy}>{busy ? "Patientez…" : mode === "connexion" ? "Se connecter" : "Créer mon compte"}</button>
       </form>
-    </>
+    </div>
   );
+}
+
+export default function Connexion() {
+  return <Suspense fallback={<p className="muted">Chargement…</p>}><ConnexionForm /></Suspense>;
 }

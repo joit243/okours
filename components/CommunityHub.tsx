@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { Community } from "@/lib/data";
 import { getSupabase } from "@/lib/supabase";
 import { useRole } from "@/lib/roles";
@@ -80,6 +81,36 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
   const [draft, setDraft] = useState("");
   const [joined, setJoined] = useState<Record<string, boolean>>({});
   const [creating, setCreating] = useState(false);
+  const [reminders, setReminders] = useState<Record<string, boolean>>({});
+  const [opened, setOpened] = useState<string | null>(null);
+  const isUuid = (id: string) => /^[0-9a-f-]{36}$/.test(id);
+
+  // ?creer=1 ouvre directement le formulaire de création.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("creer")) setCreating(true);
+  }, []);
+
+  // Communautés réellement en base : on lit les adhésions de l'utilisateur.
+  useEffect(() => {
+    const c = getSupabase();
+    if (!c || !user) return;
+    c.from("memberships").select("community_id").eq("user_id", user.id).then(({ data }) => {
+      const m: Record<string, boolean> = {};
+      for (const row of (data ?? []) as { community_id: string }[]) m[row.community_id] = true;
+      setJoined((j) => ({ ...m, ...j }));
+    });
+  }, [user]);
+
+  async function toggleJoin(id: string) {
+    const next = !joined[id];
+    setJoined({ ...joined, [id]: next });
+    const c = getSupabase();
+    if (!c || !user || !isUuid(id)) return;
+    const { error } = next
+      ? await c.from("memberships").insert({ community_id: id, user_id: user.id })
+      : await c.from("memberships").delete().eq("community_id", id).eq("user_id", user.id);
+    if (error) { setJoined({ ...joined, [id]: !next }); setError(error.message); }
+  }
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -135,10 +166,17 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
             {initials(s.name)}
           </button>
         ))}
-        {canCreate && <button className="cm-srv cm-add" onClick={() => setCreating(!creating)} title="Créer une communauté" aria-label="Créer une communauté">+</button>}
+        <button className="cm-srv cm-add" onClick={() => setCreating(!creating)} title="Créer une communauté" aria-label="Créer une communauté">+</button>
       </nav>
 
       <div className="cm-main">
+        {creating && !canCreate && (
+          <div className="cm-create">
+            <h3>Créer votre communauté</h3>
+            <p className="muted">La création de communautés est incluse dans le plan Membre (109 $ / mois) : serveur, salons, lives, défis et ressources pour vos clients.</p>
+            <div className="row"><Link href="/abonnement?plan=membre" className="btn primary">Passer au plan Membre</Link><button className="btn" type="button" onClick={() => setCreating(false)}>Fermer</button></div>
+          </div>
+        )}
         {creating && canCreate && (
           <form onSubmit={createServer} className="cm-create">
             <h3>Créer une communauté</h3>
@@ -157,8 +195,8 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
             <p>{server.description}</p>
             <p className="cm-cover-meta">{server.members > 0 ? `${server.members.toLocaleString("fr-FR")} membres` : "Nouvelle communauté"}{server.owner && ` · Animée par ${server.owner}`}</p>
           </div>
-          <button className={isMember ? "btn on" : "btn primary"} onClick={() => setJoined({ ...joined, [server.id]: !joined[server.id] })}>
-            {isMember ? "Membre ✓" : "Rejoindre"}
+          <button className={isMember ? "btn on" : "btn primary"} onClick={() => toggleJoin(server.id)} disabled={server.owner === me}>
+            {isMember ? "Membre ✓ · Quitter" : "Rejoindre"}
           </button>
         </header>
 
@@ -224,7 +262,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
                   <div className="cm-event" key={l.title}>
                     <div className="cm-date"><span>{l.day}</span><strong>{l.date}</strong></div>
                     <div style={{ flex: 1 }}><b>{l.title}</b><p className="muted">{l.host} · {l.time}</p></div>
-                    <button className="btn">Me rappeler</button>
+                    <button className={reminders[l.title] ? "btn on" : "btn"} onClick={() => setReminders({ ...reminders, [l.title]: !reminders[l.title] })}>{reminders[l.title] ? "Rappel activé ✓" : "Me rappeler"}</button>
                   </div>
                 ))}
               </div>
@@ -245,7 +283,10 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
             {tab === "ressources" && (
               <div className="cm-res">
                 {resources.map((r) => (
-                  <div className="cm-res-item" key={r.title}><span className="cm-tag">{r.kind}</span><b>{r.title}</b><button className="btn">Ouvrir</button></div>
+                  <div className="cm-res-item" key={r.title}><span className="cm-tag">{r.kind}</span><b>{r.title}</b>
+                    <button className="btn" onClick={() => setOpened(opened === r.title ? null : r.title)}>{opened === r.title ? "Fermer" : "Ouvrir"}</button>
+                    {opened === r.title && <p className="muted" style={{ fontSize: 13 }}>Les fichiers sont ajoutés par l'animateur de la communauté. Celui-ci sera bientôt disponible au téléchargement.</p>}
+                  </div>
                 ))}
               </div>
             )}

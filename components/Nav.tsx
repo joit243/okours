@@ -33,9 +33,11 @@ export function Nav() {
             {label(i)}
           </Link>
         ))}
-        <Link href="/connexion" aria-current={path === "/connexion" ? "page" : undefined}>
-          {user ? "Mon compte" : "Connexion / Inscription"}
-        </Link>
+        {user ? (
+          <Link href="/compte" aria-current={path === "/compte" ? "page" : undefined}>Mon compte</Link>
+        ) : (
+          <Link href="/connexion" aria-current={path === "/connexion" ? "page" : undefined}>Connexion / Inscription</Link>
+        )}
       </nav>
 
       {!loading && (

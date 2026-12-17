@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ActionButton } from "@/components/ActionButton";
+import { BuyButton } from "@/components/BuyButton";
 import { formatPrice, type Course } from "@/lib/data";
 
 const tone: Record<string, string> = { Business: "t-business", "Création": "t-creation", "Tech & IA": "t-tech", Marketing: "t-marketing" };
@@ -28,7 +28,7 @@ export function CourseCard({ c }: { c: Course }) {
         <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{c.author.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{c.author}</p>
         <div className="ck-foot">
           <span className="ck-price">{formatPrice(c.price)}</span>
-          <ActionButton idle={c.price === 0 ? "S'inscrire" : "Acheter"} done="Inscrit ✓" />
+          <BuyButton title={c.title} free={c.price === 0} />
         </div>
       </div>
     </article>

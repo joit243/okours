@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { ActionButton } from "@/components/ActionButton";
+import { BuyButton } from "@/components/BuyButton";
 import { formatPrice, type Product } from "@/lib/data";
 
 // Types de produits, comme les catégories d'une boutique Chariow.
@@ -74,7 +74,7 @@ export function ShopExplorer({ products }: { products: Product[] }) {
                   {p.seller && <p className="ck-author"><span className="ck-avatar" aria-hidden="true">{p.seller.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>{p.seller}</p>}
                   <div className="ck-foot">
                     <span className="ck-price">{formatPrice(p.price)}</span>
-                    <ActionButton idle="Acheter" done="Dans le panier ✓" />
+                    <BuyButton title={p.title} free={p.price === 0} />
                   </div>
                 </div>
               </article>

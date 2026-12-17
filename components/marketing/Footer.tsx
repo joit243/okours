@@ -26,7 +26,7 @@ export function Footer() {
         <nav aria-label="Compte">
           <h4>Compte</h4>
           <Link href="/connexion">Connexion</Link>
-          <Link href="/connexion">Créer un compte</Link>
+          <Link href="/connexion?mode=inscription">Créer un compte</Link>
           <Link href="/reseau">Réseau</Link>
         </nav>
       </div>

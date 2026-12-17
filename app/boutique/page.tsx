@@ -27,7 +27,7 @@ export default async function Boutique() {
           <p className="mk-lead">Ebooks, templates, licences, coaching : achetez directement auprès des créateurs, et payez par Mobile Money ou par carte.</p>
           <div className="mk-cta">
             <a href="#catalogue" className="mk-btn light">Explorer les produits ↓</a>
-            <Link href="/tarifs" className="mk-btn ghost">Ouvrir ma boutique</Link>
+            <Link href="/espace-createur#boutique" className="mk-btn ghost">Ouvrir ma boutique</Link>
           </div>
         </div>
         <div className="ok-hero-visual" aria-hidden="true">
@@ -95,7 +95,7 @@ export default async function Boutique() {
         <h2>Ouvrez votre boutique aujourd'hui.</h2>
         <p>Vendez vos ebooks, templates, licences et séances de coaching partout dans le monde.</p>
         <div className="mk-cta" style={{ justifyContent: "center" }}>
-          <Link href="/tarifs" className="mk-btn light">Ouvrir ma boutique</Link>
+          <Link href="/espace-createur#boutique" className="mk-btn light">Ouvrir ma boutique</Link>
           <a href="#catalogue" className="mk-btn ghost">Voir les produits</a>
         </div>
       </section>

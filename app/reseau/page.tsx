@@ -1,6 +1,6 @@
 import { ActionButton } from "@/components/ActionButton";
 import { members } from "@/lib/data";
-import { AdminUsers } from "@/components/AdminTools";
+import { AdminSubscriptions, AdminUsers } from "@/components/AdminTools";
 import { SubscribersOnly } from "@/components/RoleGates";
 
 export default function Reseau() {
@@ -8,6 +8,7 @@ export default function Reseau() {
     <>
       <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Réseau</h1><p className="pg-lead">Trouvez des personnes à qui parler, collaborer ou demander conseil.</p></header>
       <SubscribersOnly what="Le réseau">
+      <AdminSubscriptions />
       <AdminUsers />
       <div className="grid">
         {members.map((m) => (

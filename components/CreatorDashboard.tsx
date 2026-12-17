@@ -9,10 +9,10 @@ type Product = { id: string; title: string; kind: string; price_minor: number; c
 type Sale = { id: string; amount_minor: number; commission_minor: number; status: string; created_at: string; buyer: { full_name: string } | null; products: { title: string; currency: string; owner_id: string } | null };
 
 const PAID = ["paye", "payé", "completed", "settled"];
-const kindLabel: Record<string, string> = { digital: "Numérique", ebook: "Ebook", service: "Service", course: "Cours" };
+const kindLabel: Record<string, string> = { digital: "Fichier", ebook: "Ebook", template: "Template", licence: "Licence", bundle: "Bundle", service: "Coaching", course: "Cours" };
 
 /** Tableau de bord du créateur connecté : ses produits, qui a acheté, ses revenus après commission. */
-export function CreatorDashboard() {
+export function CreatorDashboard({ version = 0 }: { version?: number }) {
   const { user } = useRole();
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
@@ -25,7 +25,7 @@ export function CreatorDashboard() {
     c.from("orders").select("id, amount_minor, commission_minor, status, created_at, buyer:profiles(full_name), products!inner(title, currency, owner_id)")
       .eq("products.owner_id", user.id).order("created_at", { ascending: false })
       .then(({ data }) => setSales((data as unknown as Sale[]) ?? []));
-  }, [user]);
+  }, [user, version]);
 
   const paid = sales.filter((s) => PAID.includes(s.status));
   const gross = paid.reduce((t, s) => t + s.amount_minor, 0);
@@ -58,8 +58,8 @@ export function CreatorDashboard() {
         </div>
       )}
 
-      <div className="section-head"><div><h2>Mes produits</h2><p>Un produit apparaît dans la boutique une fois publié par l'équipe Okours.</p></div></div>
-      {products.length === 0 ? <div className="empty" style={{ marginBottom: 24 }}>Vous n'avez pas encore de produit. Ajoutez-en un ci-dessous.</div> : (
+      <div className="section-head"><div><h2>Mes produits et cours</h2><p>Un produit apparaît dans la boutique une fois publié par l'équipe Okours.</p></div></div>
+      {products.length === 0 ? <div className="empty" style={{ marginBottom: 24 }}>Vous n'avez pas encore de produit ni de cours. Utilisez les formulaires ci-dessous.</div> : (
         <div className="adm-table" style={{ marginBottom: 24 }}>
           <div className="adm-row adm-head"><span>Produit</span><span>Type</span><span>Prix</span><span>Statut</span></div>
           {products.map((p) => (

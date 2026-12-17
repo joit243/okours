@@ -13,7 +13,7 @@ import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
  * La base vérifie aussi les droits (politiques RLS et fonctions admin).
  */
 
-type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; is_moderator: boolean; created_at: string };
+type Profile = { id: string; full_name: string; role: string; is_trainer: boolean; is_admin: boolean; is_moderator: boolean; is_collaborator?: boolean; is_partner?: boolean; avatar_url?: string | null; city?: string | null; created_at: string };
 type Application = { id: string; user_id: string; expertise: string; bio: string | null; status: string };
 type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; published: boolean; owner_id: string };
 type Community = { id: string; name: string; description: string | null; owner_id: string };
@@ -104,41 +104,99 @@ export function AdminStats() {
   );
 }
 
-/** Réseau : utilisateurs et abonnements. */
+/** Réseau : utilisateurs, abonnements et rôles d'équipe (formateurs, collaborateurs, partenaires, modérateurs, admins). */
+const FLAGS: { id: string; label: string; key: keyof Profile }[] = [
+  { id: "admin", label: "Admin", key: "is_admin" },
+  { id: "moderateur", label: "Modérateur", key: "is_moderator" },
+  { id: "formateur", label: "Formateur", key: "is_trainer" },
+  { id: "collaborateur", label: "Collaborateur", key: "is_collaborator" },
+  { id: "partenaire", label: "Partenaire", key: "is_partner" },
+];
+
 export function AdminUsers() {
   const { isAdmin, data, note, act } = useAdminData<Profile>(() =>
-    db().from("profiles").select("id, full_name, role, is_trainer, is_admin, is_moderator, created_at").order("created_at", { ascending: false }));
+    db().from("profiles").select("*").order("created_at", { ascending: false }));
   const canEdit = useCan("admin");
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState("tous");
   if (!isAdmin) return null;
+  const list = data.filter((p) =>
+    (q.trim() === "" || p.full_name.toLowerCase().includes(q.trim().toLowerCase())) &&
+    (filter === "tous" || (filter === "abonnes" ? p.role !== "visiteur" : Boolean(p[FLAGS.find((f) => f.id === filter)!.key]))));
   return (
-    <Zone title="Utilisateurs et abonnements" note={note}>
-      <div className="adm-table">
-        <div className="adm-row adm-head"><span>Nom</span><span>Abonnement</span><span>Statut</span><span>Inscrit le</span></div>
-        {data.map((p) => (
-          <div className="adm-row" key={p.id}>
-            <span><b>{p.full_name}</b></span>
-            <span>
+    <Zone title="Utilisateurs, abonnements et équipe" note={note} badge={canEdit ? "Admin" : "Équipe"}>
+      <div className="ck-filters" style={{ marginBottom: 12 }}>
+        <input className="field ck-search" type="search" placeholder="Rechercher une personne…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une personne" />
+        <select className="field" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filtrer">
+          <option value="tous">Tout le monde ({data.length})</option>
+          <option value="abonnes">Abonnés</option>
+          {FLAGS.map((f) => <option key={f.id} value={f.id}>{f.label}s</option>)}
+        </select>
+      </div>
+      {canEdit && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Pour ajouter un formateur, un collaborateur ou un partenaire : la personne crée son compte, puis vous cliquez sur le rôle à lui donner.</p>}
+      <div className="adm-people">
+        {list.length === 0 && <div className="empty">Personne ne correspond.</div>}
+        {list.map((p) => (
+          <article className="adm-person" key={p.id}>
+            <div className="row" style={{ gap: 10 }}>
+              {p.avatar_url ? <img className="adm-ava" src={p.avatar_url} alt="" /> : <span className="ck-avatar">{p.full_name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>{p.full_name}</b>
+                <p className="muted" style={{ fontSize: 12.5 }}>Inscrit le {new Date(p.created_at).toLocaleDateString("fr-FR")}{p.city ? ` · ${p.city}` : ""}</p>
+              </div>
               {canEdit ? (
                 <select className="field" value={p.role} aria-label={`Abonnement de ${p.full_name}`}
                   onChange={(e) => act(() => db().rpc("admin_set_role", { target: p.id, new_role: e.target.value }), "Abonnement mis à jour.")}>
                   {ROLES.map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
                 </select>
-              ) : roleLabel[p.role] ?? p.role}
-            </span>
-            <span className="tags">
-              {p.is_admin && <span className="tag">Admin</span>}
-              {p.is_moderator && <span className="tag">Modérateur</span>}
-              {p.is_trainer && <span className="tag">Formateur</span>}
-              {canEdit && !p.is_admin && (
-                <button className="btn" onClick={() => act(() => db().rpc("admin_set_moderator", { target: p.id, value: !p.is_moderator }), p.is_moderator ? "Modérateur retiré." : "Modérateur nommé.")}>
-                  {p.is_moderator ? "Retirer modérateur" : "Nommer modérateur"}
-                </button>
-              )}
-            </span>
-            <span className="muted">{new Date(p.created_at).toLocaleDateString("fr-FR")}</span>
-          </div>
+              ) : <span className="tag">{roleLabel[p.role] ?? p.role}</span>}
+            </div>
+            <div className="adm-flags">
+              {FLAGS.map((f) => {
+                const on = Boolean(p[f.key]);
+                return canEdit ? (
+                  <button key={f.id} className={on ? "adm-flag on" : "adm-flag"} aria-pressed={on}
+                    onClick={() => act(() => db().rpc("admin_set_flag", { target: p.id, flag: f.id, value: !on }), `${f.label} : ${on ? "retiré" : "ajouté"} pour ${p.full_name}.`)}>
+                    {on ? "✓ " : "+ "}{f.label}
+                  </button>
+                ) : on ? <span key={f.id} className="tag">{f.label}</span> : null;
+              })}
+            </div>
+          </article>
         ))}
       </div>
+    </Zone>
+  );
+}
+
+/** Réseau : demandes d'abonnement à activer (en attendant le paiement Chariow). */
+export function AdminSubscriptions() {
+  const { isAdmin, data, note, act } = useAdminData<{ id: string; plan: string; status: string; created_at: string; profiles: { full_name: string } | null }>(() =>
+    db().from("subscription_requests").select("id, plan, status, created_at, profiles(full_name)").eq("status", "en_attente").order("created_at", { ascending: true }));
+  const canEdit = useCan("admin");
+  if (!isAdmin) return null;
+  return (
+    <Zone title="Demandes d'abonnement" note={note} badge={canEdit ? "Admin" : "Équipe"}>
+      {data.length === 0 ? <div className="empty">Aucune demande en attente.</div> : (
+        <div className="adm-table">
+          <div className="adm-row adm-head"><span>Personne</span><span>Formule</span><span>Demandé le</span><span>Action</span></div>
+          {data.map((r) => (
+            <div className="adm-row" key={r.id}>
+              <span><b>{r.profiles?.full_name ?? "—"}</b></span>
+              <span>{roleLabel[r.plan] ?? r.plan}</span>
+              <span className="muted">{new Date(r.created_at).toLocaleDateString("fr-FR")}</span>
+              <span className="row" style={{ gap: 6 }}>
+                {canEdit ? (
+                  <>
+                    <button className="btn primary" onClick={() => act(() => db().rpc("admin_review_subscription", { request: r.id, approve: true }), "Abonnement activé.")}>Activer</button>
+                    <button className="btn" onClick={() => act(() => db().rpc("admin_review_subscription", { request: r.id, approve: false }), "Demande refusée.")}>Refuser</button>
+                  </>
+                ) : <span className="muted">En attente</span>}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </Zone>
   );
 }

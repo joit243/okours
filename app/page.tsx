@@ -134,6 +134,7 @@ export default async function Accueil() {
               <p className="mk-price">{formatMoney(p.monthlyPriceUsd, "USD")}<small> / mois</small></p>
               <p style={{ opacity: .8, fontSize: 14.5 }}>{p.summary}</p>
               <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
+              <Link href={`/abonnement?plan=${p.id}`} className={i === 2 ? "mk-btn light" : "mk-btn primary"} style={{ marginTop: "auto", justifyContent: "center" }}>Choisir {p.name}</Link>
             </article>
           ))}
         </div>
@@ -144,8 +145,8 @@ export default async function Accueil() {
         <h2>Construisez la suite dès aujourd'hui.</h2>
         <p>Rejoignez Okours en tant qu'apprenant, créateur ou formateur.</p>
         <div className="mk-cta" style={{ justifyContent: "center" }}>
-          <Link href="/connexion" className="mk-btn light">Commencer à apprendre</Link>
-          <Link href="/tarifs" className="mk-btn ghost">Vendre mes produits</Link>
+          <Link href="/cours" className="mk-btn light">Commencer à apprendre</Link>
+          <Link href="/espace-createur#produit" className="mk-btn ghost">Vendre mes produits</Link>
           <Link href="/devenir-formateur" className="mk-btn ghost">Devenir formateur</Link>
         </div>
       </section>
