@@ -91,10 +91,46 @@ export default function Accueil() {
         </div>
       </section>
 
-      <section className="mk-final">
-        <h2>Prêt à lancer votre espace Okours ?</h2>
-        <Link href="/connexion" className="mk-btn light" style={{ background: "var(--gradient)", color: "#fff" }}>Commencer maintenant →</Link>
+      <section className="mk-section">
+        <p className="mk-kicker">Comment ça marche</p>
+        <h2 className="mk-h2">Créez, vendez, grandissez.</h2>
+        <div className="mk-steps">
+          <div className="mk-step"><span>01</span><h3>Créez votre espace</h3><p>Ajoutez vos cours, vos produits et vos informations de paiement.</p></div>
+          <div className="mk-step"><span>02</span><h3>Vendez partout</h3><p>Vos clients achètent en quelques clics, avec Mobile Money.</p></div>
+          <div className="mk-step"><span>03</span><h3>Réunissez votre communauté</h3><p>Créez un serveur, des salons et des annonces pour vos clients.</p></div>
+        </div>
       </section>
+
+      <section className="mk-ticker" aria-label="Types de produits">
+        <div className="mk-ticker-track">
+          {["Cours en ligne", "Ebooks", "Templates", "Coaching", "Logiciels", "Communautés", "Licences", "Bundles"].concat(["Cours en ligne", "Ebooks", "Templates", "Coaching", "Logiciels", "Communautés", "Licences", "Bundles"]).map((t, i) => (
+            <span key={i}>{t}</span>
+          ))}
+        </div>
+      </section>
+
+      <section className="mk-final">
+        <div>
+          <h2>Prêt à transformer votre savoir en revenu ?</h2>
+          <p className="muted" style={{ marginTop: 10 }}>Créez votre espace en quelques minutes. Commencez gratuitement.</p>
+        </div>
+        <Link href="/connexion" className="mk-btn primary">Créer mon espace →</Link>
+      </section>
+
+      <footer className="mk-footer">
+        <div className="mk-footer-top">
+          <div><strong>Okours academy</strong><p className="muted">Apprends. Applique. Gagne.</p></div>
+          <nav aria-label="Pied de page">
+            <Link href="/cours">Cours</Link>
+            <Link href="/boutique">Boutique</Link>
+            <Link href="/reseau">Réseau</Link>
+            <Link href="/communautes">Communautés</Link>
+            <Link href="/tarifs">Tarifs</Link>
+            <Link href="/devenir-formateur">Devenir formateur</Link>
+          </nav>
+        </div>
+        <p className="muted" style={{ fontSize: 13 }}>© {new Date().getFullYear()} Okours academy. Tous droits réservés.</p>
+      </footer>
     </>
   );
 }

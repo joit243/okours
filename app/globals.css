@@ -166,3 +166,20 @@ main { min-width: 0; padding: 28px clamp(16px, 3vw, 44px) 60px; }
 .panel { border-radius: 20px; }
 .price { font-size: 19px; }
 @media (prefers-reduced-motion: reduce) { .card, .btn { transition: none !important; } }
+
+/* ===== Étapes, bande produits, pied de page ===== */
+.mk-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-top: 28px; }
+.mk-step { padding: 24px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.mk-step span { display: inline-block; font: 800 14px var(--display); color: var(--cyan); background: var(--blue-deep); padding: 4px 10px; border-radius: 10px; margin-bottom: 14px; }
+.mk-step h3 { font-size: 18px; margin-bottom: 6px; }
+.mk-step p { color: var(--muted); font-size: 14.5px; }
+.mk-ticker { margin: 56px -44px 0; overflow: hidden; border-block: 1px solid var(--line); padding: 18px 0; }
+.mk-ticker-track { display: flex; gap: 40px; width: max-content; animation: mk-scroll 28s linear infinite; font: 700 22px var(--display); color: var(--muted); }
+.mk-ticker-track span::before { content: "◆"; color: var(--cyan); margin-right: 40px; font-size: 14px; vertical-align: middle; }
+@keyframes mk-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.mk-footer { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); display: grid; gap: 18px; }
+.mk-footer-top { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.mk-footer nav { display: flex; gap: 18px; flex-wrap: wrap; font-weight: 600; color: var(--muted); }
+.mk-footer nav a:hover { color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .mk-ticker-track { animation: none; } }
+@media (max-width: 900px) { .mk-ticker { margin: 56px 0 0; } }
