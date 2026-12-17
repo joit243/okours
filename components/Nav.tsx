@@ -9,6 +9,7 @@ const RANK: Record<View, number> = { visiteur: 0, createur: 1, moderateur: 2, ad
 // `min` : rôle minimum pour voir le lien. `max` : le lien disparaît au-delà (ex. « Devenir créateur »).
 const items: { href: string; label: string; min?: View; max?: View }[] = [
   { href: "/", label: "Accueil" },
+  { href: "/gestion", label: "Gestion", min: "moderateur" },
   { href: "/cours", label: "Cours" },
   { href: "/boutique", label: "Boutique" },
   { href: "/tarifs", label: "Abonnements", max: "createur" },
@@ -29,7 +30,7 @@ export function Nav() {
     <>
       <nav className="nav" aria-label="Navigation principale">
         {visible.map((i) => (
-          <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined}>
+          <Link key={i.href} href={i.href} aria-current={path === i.href ? "page" : undefined} className={i.href === "/gestion" ? "nav-admin" : undefined}>
             {label(i)}
           </Link>
         ))}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getStoreProducts } from "@/lib/chariow";
 import { AdminProducts, AdminStores } from "@/components/AdminTools";
 import { ShopExplorer } from "@/components/marketing/ShopExplorer";
+import { StoreDirectory } from "@/components/StoreDirectory";
 import { Footer } from "@/components/marketing/Footer";
 import { SALES_COMMISSION_RATE } from "@/lib/plans";
 
@@ -27,6 +28,7 @@ export default async function Boutique() {
           <p className="mk-lead">Ebooks, templates, licences, coaching : achetez directement auprès des créateurs, et payez par Mobile Money ou par carte.</p>
           <div className="mk-cta">
             <a href="#catalogue" className="mk-btn light">Explorer les produits ↓</a>
+            <a href="#boutiques" className="mk-btn ghost">Voir les boutiques</a>
             <Link href="/espace-createur#boutique" className="mk-btn ghost">Ouvrir ma boutique</Link>
           </div>
         </div>
@@ -47,6 +49,13 @@ export default async function Boutique() {
 
       <AdminProducts />
       <AdminStores />
+
+      <section className="mk-section" id="boutiques">
+        <p className="mk-kicker">Boutiques</p>
+        <h2 className="mk-h2">Les boutiques des créateurs.</h2>
+        <p className="mk-sub">Chaque créateur a sa vitrine : sa présentation, ses produits et ses moyens de paiement.</p>
+        <StoreDirectory />
+      </section>
 
       <section className="mk-section" id="catalogue">
         <p className="mk-kicker">Catalogue</p>

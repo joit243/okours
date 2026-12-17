@@ -148,24 +148,34 @@ function PersonAccess({ p, act }: { p: Profile; act: Act }) {
   );
 }
 
-export function AdminUsers() {
+export function AdminUsers({ preset = "tous", title = "Utilisateurs, abonnements et équipe" }: { preset?: string; title?: string } = {}) {
   const { isAdmin, data, note, act } = useAdminData<Profile>(() =>
     db().from("profiles").select("*").order("created_at", { ascending: false }));
   const canEdit = useCan("admin");
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState("tous");
+  const [filter, setFilter] = useState(preset);
+  const [stores, setStores] = useState<Record<string, { name: string; slug: string; status: string }>>({});
+  useEffect(() => {
+    if (!isAdmin) return;
+    db().from("stores").select("owner_id, name, slug, status").then(({ data: d }) => {
+      const m: Record<string, { name: string; slug: string; status: string }> = {};
+      for (const r of (d ?? []) as { owner_id: string; name: string; slug: string; status: string }[]) m[r.owner_id] = r;
+      setStores(m);
+    });
+  }, [isAdmin]);
   if (!isAdmin) return null;
   const list = data.filter((p) =>
     (q.trim() === "" || p.full_name.toLowerCase().includes(q.trim().toLowerCase())) &&
-    (filter === "tous" || (filter === "abonnes" ? p.role !== "visiteur" : Boolean(p[FLAGS.find((f) => f.id === filter)!.key]))));
+    (filter === "tous" || (filter === "abonnes" ? p.role !== "visiteur" : filter === "suspendus" ? Boolean(p.is_suspended) : Boolean(p[FLAGS.find((f) => f.id === filter)!.key]))));
   return (
-    <Zone title="Utilisateurs, abonnements et équipe" note={note} badge={canEdit ? "Admin" : "Équipe"}>
+    <Zone title={title} note={note} badge={canEdit ? "Admin" : "Équipe"}>
       <div className="ck-filters" style={{ marginBottom: 12 }}>
         <input className="field ck-search" type="search" placeholder="Rechercher une personne…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une personne" />
         <select className="field" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filtrer">
           <option value="tous">Tout le monde ({data.length})</option>
-          <option value="abonnes">Abonnés</option>
-          {FLAGS.map((f) => <option key={f.id} value={f.id}>{f.label}s</option>)}
+          <option value="abonnes">Créateurs abonnés ({data.filter((p) => p.role !== "visiteur").length})</option>
+          {FLAGS.map((f) => <option key={f.id} value={f.id}>{f.label}s ({data.filter((p) => Boolean(p[f.key])).length})</option>)}
+          <option value="suspendus">Comptes suspendus ({data.filter((p) => p.is_suspended).length})</option>
         </select>
       </div>
       {canEdit && <p className="muted" style={{ fontSize: 13, marginBottom: 12 }}>Pour ajouter un formateur, un collaborateur ou un partenaire : la personne crée son compte, puis vous cliquez sur le rôle à lui donner.</p>}
@@ -178,6 +188,7 @@ export function AdminUsers() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <b>{p.full_name}</b>
                 <p className="muted" style={{ fontSize: 12.5 }}>Inscrit le {new Date(p.created_at).toLocaleDateString("fr-FR")}{p.city ? ` · ${p.city}` : ""}</p>
+                {stores[p.id] && <p style={{ fontSize: 12.5 }}>Boutique : <a className="ok-link" style={{ margin: 0 }} href={`/boutique/${stores[p.id].slug}`}>{stores[p.id].name}</a>{stores[p.id].status === "fermee" ? " (fermée)" : ""}</p>}
               </div>
               {canEdit ? (
                 <select className="field" value={p.role} aria-label={`Abonnement de ${p.full_name}`}
@@ -344,20 +355,72 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
 
 /** Boutique : toutes les boutiques des créateurs. */
 export function AdminStores() {
-  const { isAdmin, data, note, act } = useAdminData<{ id: string; name: string; slug: string; description: string | null; profiles: { full_name: string } | null }>(() =>
-    db().from("stores").select("id, name, slug, description, profiles(full_name)").order("created_at", { ascending: false }), "admin");
+  type Row = { id: string; owner_id: string; name: string; slug: string; status: string; created_at: string; profiles: { full_name: string } | null };
+  const { isAdmin, data, note, act } = useAdminData<Row>(() =>
+    db().from("stores").select("id, owner_id, name, slug, status, created_at, profiles(full_name)").order("created_at", { ascending: false }), "admin");
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [filter, setFilter] = useState("toutes");
+  useEffect(() => {
+    if (!isAdmin) return;
+    db().from("products").select("owner_id").then(({ data: d }) => {
+      const m: Record<string, number> = {};
+      for (const r of (d ?? []) as { owner_id: string }[]) m[r.owner_id] = (m[r.owner_id] ?? 0) + 1;
+      setCounts(m);
+    });
+  }, [isAdmin, data.length]);
   if (!isAdmin) return null;
+  const open = data.filter((b) => b.status !== "fermee").length;
+  const list = data.filter((b) => filter === "toutes" || (filter === "fermees" ? b.status === "fermee" : b.status !== "fermee"));
   return (
-    <Zone title="Boutiques des créateurs" note={note} badge="Admin">
-      {data.length === 0 ? <div className="empty">Aucune boutique créée pour le moment.</div> : (
+    <Zone title={`Toutes les boutiques (${data.length})`} note={note} badge="Admin">
+      <div className="ck-filters" style={{ marginBottom: 12 }}>
+        <select className="field" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filtrer les boutiques">
+          <option value="toutes">Toutes ({data.length})</option>
+          <option value="ouvertes">Ouvertes ({open})</option>
+          <option value="fermees">Fermées ({data.length - open})</option>
+        </select>
+      </div>
+      {list.length === 0 ? <div className="empty">Aucune boutique {filter === "toutes" ? "créée pour le moment" : "dans cette catégorie"}.</div> : (
         <div className="adm-table">
-          <div className="adm-row adm-head"><span>Boutique</span><span>Propriétaire</span><span>Adresse</span><span>Action</span></div>
-          {data.map((b) => (
+          <div className="adm-row adm-head"><span>Boutique</span><span>Propriétaire</span><span>État</span><span>Actions</span></div>
+          {list.map((b) => (
             <div className="adm-row" key={b.id}>
-              <span><b>{b.name}</b></span>
+              <span><b>{b.name}</b><br /><span className="muted" style={{ fontSize: 12 }}>/boutique/{b.slug} · {counts[b.owner_id] ?? 0} produit(s) · créée le {new Date(b.created_at).toLocaleDateString("fr-FR")}</span></span>
               <span>{b.profiles?.full_name ?? "—"}</span>
-              <span className="muted">/{b.slug}</span>
-              <span><DeleteButton label="Fermer la boutique" onConfirm={() => act(() => db().from("stores").delete().eq("id", b.id), "Boutique fermée.")} /></span>
+              <span>{b.status === "fermee" ? <span className="role-warn">Fermée</span> : <span className="tag">Ouverte</span>}</span>
+              <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                <a className="btn" href={`/boutique/${b.slug}`}>Voir</a>
+                {b.status === "fermee"
+                  ? <button className="btn primary" onClick={() => act(() => db().from("stores").update({ status: "ouverte" }).eq("id", b.id), "Boutique rouverte.")}>Rouvrir</button>
+                  : <button className="btn" onClick={() => act(() => db().from("stores").update({ status: "fermee" }).eq("id", b.id), "Boutique fermée : elle n'est plus visible du public.")}>Fermer</button>}
+                <DeleteButton label="Supprimer" onConfirm={() => act(() => db().from("stores").delete().eq("id", b.id), "Boutique supprimée.")} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Zone>
+  );
+}
+
+/** Paiements Chariow : abonnements et achats, avec leur état. */
+export function AdminPayments() {
+  type Row = { id: string; kind: string; plan: string | null; status: string; amount: number | null; currency: string | null; created_at: string; profiles: { full_name: string } | null; products: { title: string } | null };
+  const { isAdmin, data, note } = useAdminData<Row>(() =>
+    db().from("payments").select("id, kind, plan, status, amount, currency, created_at, profiles(full_name), products(title)").order("created_at", { ascending: false }).limit(100));
+  if (!isAdmin) return null;
+  const label: Record<string, string> = { payee: "Payé", en_attente: "En attente", echouee: "Échoué", abandonnee: "Abandonné" };
+  return (
+    <Zone title="Paiements Chariow" note={note}>
+      {data.length === 0 ? <div className="empty">Aucun paiement pour le moment.</div> : (
+        <div className="adm-table">
+          <div className="adm-row adm-head"><span>Personne</span><span>Objet</span><span>Montant</span><span>État</span></div>
+          {data.map((r) => (
+            <div className="adm-row" key={r.id}>
+              <span><b>{r.profiles?.full_name ?? "—"}</b><br /><span className="muted" style={{ fontSize: 12 }}>{new Date(r.created_at).toLocaleString("fr-FR")}</span></span>
+              <span>{r.kind === "abonnement" ? `Abonnement ${roleLabel[r.plan ?? ""] ?? ""}` : r.products?.title ?? "Produit"}</span>
+              <span>{r.amount != null && r.currency ? formatMoney(Number(r.amount), r.currency) : "—"}</span>
+              <span>{r.status === "payee" ? <span className="tag">Payé</span> : <span className={r.status === "en_attente" ? "muted" : "role-warn"}>{label[r.status] ?? r.status}</span>}</span>
             </div>
           ))}
         </div>
