@@ -783,3 +783,6 @@ main { overflow-x: clip; }
 /* Champ prix : large, devise à côté */
 .price-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
 .price-row input.field, .price-input { font-size: 18px; font-weight: 700; padding: 12px 14px; min-width: 140px; }
+.st-draft { opacity: .92; border-style: dashed; }
+.st-draft-badge { position: absolute; left: 10px; bottom: 10px; font-style: normal; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: #fff7d6; color: #8a5a00; }
+.st-card-cover { position: relative; }

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { useRole } from "@/lib/roles";
+import { useCan, useRole } from "@/lib/roles";
 import { saveAttachments, type Attachment } from "@/lib/files";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 
@@ -19,6 +19,7 @@ export const PRODUCT_KINDS = [
 // Le produit est enregistré en brouillon ; l'équipe Okours le publie dans la boutique.
 export function ProductForm({ onCreated }: { onCreated?: () => void }) {
   const { user } = useRole();
+  const isStaff = useCan("moderateur");
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
@@ -36,7 +37,7 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
     if (!title || !Number.isInteger(price) || price < 0) return setMessage("Titre et prix entier requis.");
     setBusy(true);
     const { data: row, error } = await supabase.from("products").insert({
-      owner_id: user.id, title, kind: String(f.get("kind")), price_minor: price, currency: String(f.get("currency")),
+      published: isStaff, owner_id: user.id, title, kind: String(f.get("kind")), price_minor: price, currency: String(f.get("currency")),
       description: String(f.get("description") ?? "").trim() || null,
     }).select("id").single();
     if (error || !row) { setBusy(false); return setMessage(error?.message ?? "Création impossible."); }
@@ -49,7 +50,7 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
     const n = items.length - errors.length;
     setMessage(errors.length
       ? `Produit enregistré, mais ${errors.length} pièce(s) jointe(s) n'ont pas pu être envoyées : ${errors.join(" · ")}`
-      : `Produit enregistré${n ? ` avec ${n} pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}` : ""}. Il apparaîtra dans la boutique après validation par l'équipe.`);
+      : `Produit enregistré${n ? ` avec ${n} pièce${n > 1 ? "s" : ""} jointe${n > 1 ? "s" : ""}` : ""}. ${isStaff ? "Il est publié dans votre boutique." : "Il apparaîtra dans la boutique après validation par l'équipe."}`);
     onCreated?.();
   }
 

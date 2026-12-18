@@ -10,7 +10,7 @@ import { BuyButton } from "@/components/BuyButton";
 import { initials, PAYMENT_METHODS, STORE_FIELDS, type Store } from "@/lib/stores";
 
 type Owner = { full_name: string; avatar_url: string | null; bio: string | null; city: string | null; is_trainer: boolean | null };
-type Item = { id: string; title: string; kind: string; price_minor: number; currency: string; description: string | null; created_at: string };
+type Item = { id: string; title: string; kind: string; price_minor: number; currency: string; description: string | null; created_at: string; published: boolean };
 
 const KIND: Record<string, string> = { digital: "Fichier", ebook: "Ebook", template: "Template", licence: "Licence", bundle: "Bundle", service: "Coaching", course: "Formation" };
 
@@ -18,7 +18,8 @@ const KIND: Record<string, string> = { digital: "Fichier", ebook: "Ebook", templ
 export default function Vitrine() {
   const { slug } = useParams<{ slug: string }>();
   const isAdmin = useCan("admin");
-  const { user } = useRole();
+  const isStaff = useCan("moderateur");
+  const { user, loading: roleLoading } = useRole();
   const [store, setStore] = useState<Store | null | undefined>(undefined);
   const [owner, setOwner] = useState<Owner | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -35,14 +36,24 @@ export default function Vitrine() {
     const s = data as Store | null;
     setStore(s);
     if (!s) return;
+    // Le créateur et l'équipe voient aussi les brouillons (en attente de validation) ; les visiteurs, seulement ce qui est en vente.
+    const seeDrafts = user?.id === s.owner_id || isStaff;
+    let pq = c.from("products").select("id, title, kind, price_minor, currency, description, created_at, published").eq("owner_id", s.owner_id);
+    if (!seeDrafts) pq = pq.eq("published", true);
     const [o, p] = await Promise.all([
       c.from("profiles").select("full_name, avatar_url, bio, city, is_trainer").eq("id", s.owner_id).maybeSingle(),
-      c.from("products").select("id, title, kind, price_minor, currency, description, created_at").eq("owner_id", s.owner_id).eq("published", true).order("created_at", { ascending: false }),
+      pq.order("created_at", { ascending: false }),
     ]);
     setOwner(o.data as Owner | null);
     setItems((p.data ?? []) as Item[]);
-  }, [slug]);
-  useEffect(() => { load().catch(() => setStore(null)); }, [load]);
+  }, [slug, user?.id, isStaff]);
+  useEffect(() => { if (!roleLoading) load().catch(() => setStore(null)); }, [load, roleLoading]);
+
+  async function publish(i: Item) {
+    const { error } = await getSupabase()!.from("products").update({ published: !i.published }).eq("id", i.id);
+    setNote(error ? error.message : i.published ? "Produit retiré de la vente." : "Produit publié : il est maintenant visible par tous.");
+    load();
+  }
 
   const kinds = useMemo(() => ["Tous", ...Array.from(new Set(items.map((i) => KIND[i.kind] ?? i.kind)))], [items]);
   const list = items.filter((i) => (kind === "Tous" || (KIND[i.kind] ?? i.kind) === kind) && (q.trim() === "" || i.title.toLowerCase().includes(q.trim().toLowerCase())));
@@ -132,16 +143,17 @@ export default function Vitrine() {
           ) : (
             <div className="st-grid">
               {list.map((i) => (
-                <article className="st-card" key={i.id}>
-                  <div className="st-card-cover"><span>{KIND[i.kind] ?? i.kind}</span></div>
+                <article className={i.published ? "st-card" : "st-card st-draft"} key={i.id}>
+                  <div className="st-card-cover"><span>{KIND[i.kind] ?? i.kind}</span>{!i.published && <em className="st-draft-badge">Brouillon · en attente de validation</em>}</div>
                   <div className="st-card-body">
                     <h3><Link href={`/produit/${i.id}`} className="ck-title-link">{i.title}</Link></h3>
                     {i.description && <p className="muted st-card-desc">{i.description}</p>}
                     <Link href={`/produit/${i.id}`} className="ok-link" style={{ margin: 0, fontSize: 13 }}>Voir l'aperçu et le contenu →</Link>
                     <div className="ck-foot">
                       <span className="ck-price">{i.price_minor === 0 ? "Gratuit" : formatMoney(i.price_minor, i.currency)}</span>
-                      <BuyButton id={i.id} title={i.title} free={i.price_minor === 0} />
+                      {i.published ? <BuyButton id={i.id} title={i.title} free={i.price_minor === 0} /> : <span className="muted" style={{ fontSize: 12.5 }}>Visible par vous seul</span>}
                     </div>
+                    {isStaff && <button className={i.published ? "btn" : "btn primary"} onClick={() => publish(i)}>{i.published ? "Retirer de la vente" : "✓ Publier dans la boutique"}</button>}
                   </div>
                 </article>
               ))}

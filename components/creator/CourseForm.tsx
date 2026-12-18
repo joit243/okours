@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { useRole } from "@/lib/roles";
+import { useCan, useRole } from "@/lib/roles";
 import { saveAttachments, type Attachment } from "@/lib/files";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 
@@ -12,6 +12,7 @@ const empty = (): Lesson => ({ title: "", content: "", video_url: "", items: [] 
 /** Création d'un cours avec ses leçons. Enregistré en brouillon, publié par l'équipe. */
 export function CourseForm({ onCreated }: { onCreated?: () => void }) {
   const { user } = useRole();
+  const isStaff = useCan("moderateur");
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
   const [price, setPrice] = useState("0");
@@ -44,7 +45,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
     setBusy(true);
     const c = getSupabase()!;
     const { data, error } = await c.from("products").insert({
-      owner_id: user.id, title: title.trim(), kind: "course", price_minor: p, currency, description: desc.trim() || null,
+      published: isStaff, owner_id: user.id, title: title.trim(), kind: "course", price_minor: p, currency, description: desc.trim() || null,
     }).select("id").single();
     if (error || !data) { setBusy(false); return setMsg(error?.message ?? "Création impossible."); }
     const { data: rows, error: e2 } = await c.from("lessons").insert(filled.map((l, i) => ({
@@ -65,7 +66,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
     setCreated(data.id);
     setMsg(errors.length
       ? `Cours enregistré, mais ${errors.length} pièce(s) jointe(s) n'ont pas pu être envoyées : ${errors.join(" · ")}`
-      : `Cours enregistré avec ${filled.length} leçon${filled.length > 1 ? "s" : ""}${total ? ` et ${total} pièce${total > 1 ? "s" : ""} jointe${total > 1 ? "s" : ""}` : ""}. Il sera visible après validation par l'équipe.`);
+      : `Cours enregistré avec ${filled.length} leçon${filled.length > 1 ? "s" : ""}${total ? ` et ${total} pièce${total > 1 ? "s" : ""} jointe${total > 1 ? "s" : ""}` : ""}. ${isStaff ? "Il est publié dans votre boutique." : "Il sera visible après validation par l'équipe."}`);
     onCreated?.();
   }
 
