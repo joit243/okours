@@ -317,7 +317,7 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
               ) : <span><b>{p.title}</b> <span className="muted">· {p.kind}</span><br /><span className="muted" style={{ fontSize: 12 }}>{p.chariow_product_id ? `Paiement Chariow : ${p.chariow_product_id}` : "Pas encore relié à Chariow"}</span></span>}
               <span>{p.profiles?.full_name ?? "—"}</span>
               {editing === p.id ? (
-                <span><input className="field" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Prix" /></span>
+                <span><input className="field price-input" type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Prix" /></span>
               ) : <span>{p.price_minor.toLocaleString("fr-FR")} {p.currency}</span>}
               <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                 {editing === p.id ? (

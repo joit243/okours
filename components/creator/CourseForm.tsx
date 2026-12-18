@@ -74,8 +74,8 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
       <h3>Nouveau cours</h3>
       <label>Titre du cours<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. : Monter ses vidéos au smartphone" /></label>
       <label>Description<textarea className="field" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ce que l'élève saura faire à la fin." /></label>
-      <label>Prix (0 = gratuit)<div className="row" style={{ gap: 8 }}>
-        <input className="field" type="number" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} style={{ flex: 1 }} />
+      <label>Prix (0 = gratuit)<div className="price-row">
+        <input className="field" type="number" inputMode="numeric" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Ex. : 15000" />
         <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Devise"><option value="XOF">FCFA</option><option value="CDF">CDF</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
       </div></label>
 

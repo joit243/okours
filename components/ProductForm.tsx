@@ -57,13 +57,11 @@ export function ProductForm({ onCreated }: { onCreated?: () => void }) {
     <form className="panel cr-form" onSubmit={onSubmit}>
       <h3>Nouveau produit</h3>
       <label>Titre<input name="title" className="field" placeholder="Ex. : Pack de 30 templates" required /></label>
-      <div className="acc-two">
-        <label>Type<select name="kind" className="field">{PRODUCT_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
-        <label>Prix<div className="row" style={{ gap: 8 }}>
-          <input name="price" className="field" type="number" min={0} step={1} placeholder="5000" required style={{ flex: 1 }} />
-          <select name="currency" className="field" aria-label="Devise"><option value="XOF">FCFA</option><option value="CDF">CDF</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
-        </div></label>
-      </div>
+      <label>Type<select name="kind" className="field">{PRODUCT_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+      <label>Prix (0 = gratuit)<div className="price-row">
+        <input name="price" className="field" type="number" inputMode="numeric" min={0} step={1} placeholder="Ex. : 5000" required />
+        <select name="currency" className="field" aria-label="Devise"><option value="XOF">FCFA</option><option value="CDF">CDF</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
+      </div></label>
       <label>Description<textarea name="description" className="field" rows={3} placeholder="Ce que l'acheteur reçoit." /></label>
       <AttachmentPicker value={items} onChange={setItems} title="Ce que l'acheteur reçoit : fichiers et liens" />
       {step && <p role="status" className="muted">{step}</p>}
