@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { plans, SALES_COMMISSION_RATE } from "@/lib/plans";
 import { formatMoney } from "@/lib/currency";
 import { convertFromUsd, getUsdRates } from "@/lib/fx";
@@ -11,12 +12,7 @@ export default async function Tarifs() {
 
   return (
     <>
-      <div className="section-head">
-        <div>
-          <h1>Tarifs</h1>
-          <p>Abonnement mensuel. Okours prend {Math.round(SALES_COMMISSION_RATE * 100)} % de commission sur chaque vente.</p>
-        </div>
-      </div>
+      <header className="pg-hero"><span className="pg-kicker">Okours academy</span><h1>Tarifs</h1><p className="pg-lead">Abonnement mensuel. Okours prend {Math.round(SALES_COMMISSION_RATE * 100)} % de commission sur chaque vente.</p></header>
       <div className="grid">
         {plans.map((p) => {
           const local = convertFromUsd(p.monthlyPriceUsd, country, rates);
@@ -35,6 +31,11 @@ export default async function Tarifs() {
               <ul className="muted" style={{ paddingLeft: 18, margin: 0 }}>
                 {p.features.map((f) => <li key={f}>{f}</li>)}
               </ul>
+              {p.monthlyPriceUsd > 0 ? (
+                <Link href={`/abonnement?plan=${p.id}`} className="btn primary" style={{ marginTop: "auto" }}>Choisir {p.name}</Link>
+              ) : (
+                <Link href="/connexion?mode=inscription" className="btn" style={{ marginTop: "auto" }}>Créer un compte gratuit</Link>
+              )}
             </article>
           );
         })}
