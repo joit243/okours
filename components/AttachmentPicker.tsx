@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { fileKind, formatSize, isHttpsUrl, KIND_ICON, KIND_LABEL, linkName, MAX_FILE, type Attachment } from "@/lib/files";
+import { useEffect, useRef, useState } from "react";
+import { defaultExtract, fileKind, formatSize, isHttpsUrl, isPdf, KIND_ICON, KIND_LABEL, linkName, MAX_FILE, pdfPageCount, type Attachment } from "@/lib/files";
+
+const EXTRACTS = [1, 2, 3, 5, 10];
 
 const PICKS = [
   { id: "video", label: "Vidéo", icon: "▶", accept: "video/*" },
@@ -22,6 +24,8 @@ export function AttachmentPicker({ value, onChange, compact = false, title = "Fi
   const [link, setLink] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  const latest = useRef(value);
+  useEffect(() => { latest.current = value; }, [value]);
 
   function pick(accept: string) {
     if (!input.current) return;
@@ -37,7 +41,19 @@ export function AttachmentPicker({ value, onChange, compact = false, title = "Fi
       if (f.size > MAX_FILE) { setErr(`« ${f.name} » dépasse 50 Mo. Pour une longue vidéo, mettez-la sur YouTube (non répertoriée) ou Google Drive et ajoutez le lien.`); continue; }
       ok.push({ key: key(), file: f, name: f.name, preview: false });
     }
-    onChange([...value, ...ok]);
+    const next = [...value, ...ok];
+    latest.current = next;
+    onChange(next);
+    // PDF : on compte les pages pour proposer un aperçu des premières pages.
+    for (const a of ok) {
+      if (!a.file || !isPdf(a.file)) continue;
+      pdfPageCount(a.file).then((pages) => {
+        const cur = latest.current;
+        const upd = cur.map((x) => (x.key === a.key ? { ...x, pages: pages ?? 0, extract: defaultExtract(pages) } : x));
+        latest.current = upd;
+        onChange(upd);
+      });
+    }
   }
 
   function addLink() {
@@ -86,7 +102,15 @@ export function AttachmentPicker({ value, onChange, compact = false, title = "Fi
                   <span className={`pf-ico pf-${k}`} aria-hidden="true">{KIND_ICON[k]}</span>
                   <div className="pf-meta">
                     <b>{a.name}</b>
-                    <span className="muted">{KIND_LABEL[k]}{a.file ? ` · ${formatSize(a.file.size)}` : a.url ? ` · ${a.url}` : ""}</span>
+                    <span className="muted">{KIND_LABEL[k]}{a.file ? ` · ${formatSize(a.file.size)}` : a.url ? ` · ${a.url}` : ""}{a.pages ? ` · ${a.pages} pages` : ""}</span>
+                    {a.file && isPdf(a.file) && a.pages !== undefined && (
+                      <label className="ap-extract">Aperçu pour les visiteurs :
+                        <select className="field" value={a.extract ?? 0} onChange={(e) => update(a.key, { extract: Number(e.target.value) })}>
+                          <option value={0}>Aucun aperçu</option>
+                          {EXTRACTS.filter((n) => !a.pages || n < a.pages).map((n) => <option key={n} value={n}>{n} première{n > 1 ? "s" : ""} page{n > 1 ? "s" : ""}</option>)}
+                        </select>
+                      </label>
+                    )}
                   </div>
                   <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
                     <button type="button" className={a.preview ? "btn on" : "btn"} onClick={() => update(a.key, { preview: !a.preview })}

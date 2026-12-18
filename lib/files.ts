@@ -31,7 +31,35 @@ export function formatSize(n: number | null): string {
 export const safeName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9._-]+/g, "-").slice(-120);
 
 /** Pièce jointe préparée dans un formulaire, envoyée une fois le produit enregistré. */
-export type Attachment = { key: string; file?: File; url?: string; name: string; preview: boolean };
+export type Attachment = { key: string; file?: File; url?: string; name: string; preview: boolean; pages?: number; extract?: number };
+
+export const isPdf = (f: { type?: string | null; name: string }) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+
+/** Nombre de pages d'un PDF (null si illisible, par exemple protégé par mot de passe). */
+export async function pdfPageCount(file: Blob): Promise<number | null> {
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    return doc.getPageCount();
+  } catch { return null; }
+}
+
+/** Fabrique un extrait PDF avec les premières pages : c'est ce fichier-là, et lui seul, que voient les visiteurs. */
+export async function pdfExtract(file: Blob, pages: number): Promise<Blob | null> {
+  try {
+    const { PDFDocument } = await import("pdf-lib");
+    const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+    const n = Math.min(pages, src.getPageCount());
+    const out = await PDFDocument.create();
+    const copied = await out.copyPages(src, Array.from({ length: n }, (_, i) => i));
+    copied.forEach((pg) => out.addPage(pg));
+    const bytes = await out.save();
+    return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  } catch { return null; }
+}
+
+/** Par défaut : aperçu de 3 pages pour un document long, aucun pour un document court (il serait presque entier). */
+export const defaultExtract = (pages: number | null) => (pages && pages >= 8 ? 3 : pages && pages >= 5 ? 1 : 0);
 
 export const isHttpsUrl = (u: string) => /^https:\/\/\S+$/.test(u.trim()) && u.trim().length <= 2000;
 
@@ -106,9 +134,30 @@ export async function saveAttachments(c: NonNullable<Db>, ownerId: string, produ
       });
       if (ins.error) { await c.storage.from("fichiers").remove([path]); errors.push(`« ${file.name} » : ${ins.error.message}`); continue; }
       pos++;
+      if (a.extract && a.extract > 0 && isPdf(file)) {
+        onStep?.(`Préparation de l'aperçu de « ${file.name} »…`);
+        const err2 = await saveExtract(c, ownerId, productId, file, file.name, a.extract, lessonId, pos);
+        if (err2) errors.push(`Aperçu de « ${file.name} » : ${err2}`); else pos++;
+      }
     }
   } finally {
     if (typeof window !== "undefined") window.removeEventListener("beforeunload", h);
   }
   return errors;
+}
+
+/** Envoie l'extrait (premières pages) d'un PDF comme fichier « extrait gratuit », visible de tous. */
+export async function saveExtract(c: NonNullable<Db>, ownerId: string, productId: string, source: Blob, name: string, pages: number,
+  lessonId: string | null, position: number): Promise<string | null> {
+  const blob = await pdfExtract(source, pages);
+  if (!blob) return "PDF illisible (protégé ?), aperçu impossible.";
+  const label = `Aperçu gratuit · ${pages} première${pages > 1 ? "s" : ""} page${pages > 1 ? "s" : ""} · ${name}`.slice(0, 200);
+  const path = `${ownerId}/${productId}/${Date.now()}-apercu-${safeName(name)}`;
+  const up = await c.storage.from("fichiers").upload(path, blob, { contentType: "application/pdf" });
+  if (up.error) return up.error.message;
+  const ins = await c.from("product_files").insert({
+    product_id: productId, lesson_id: lessonId, name: label, path, mime: "application/pdf", size: blob.size, is_preview: true, position,
+  });
+  if (ins.error) { await c.storage.from("fichiers").remove([path]); return ins.error.message; }
+  return null;
 }

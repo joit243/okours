@@ -8,6 +8,9 @@ import { CourseCard } from "@/components/marketing/CourseCard";
 import { Carousel } from "@/components/marketing/CourseCarousel";
 import { Footer } from "@/components/marketing/Footer";
 
+// Toujours lire la base : un produit publié doit apparaître tout de suite.
+export const dynamic = "force-dynamic";
+
 export default async function Accueil() {
   const courses = await listCourses();
   const paid = plans.filter((p) => p.monthlyPriceUsd > 0);

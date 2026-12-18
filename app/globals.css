@@ -862,3 +862,8 @@ main { overflow-x: clip; }
 .tag-warn { background: #fff7d6; color: #8a5a00; }
 @media (max-width: 900px) { .ed-grid { grid-template-columns: 1fr; } .ed-side { position: static; } }
 .pd-note { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; background: color-mix(in srgb, var(--cyan) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--cyan) 35%, var(--line)); }
+.ap-extract { display: flex !important; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px !important; font-weight: 600; margin-top: 6px; }
+.ap-extract .field { width: auto; padding: 5px 8px; font-size: 13px; }
+.pd-preview { display: grid; gap: 10px; }
+.pd-preview iframe { width: 100%; height: 75vh; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.pf-mini-btn { font-size: 12.5px; padding: 6px 10px; }

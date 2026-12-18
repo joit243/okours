@@ -6,6 +6,9 @@ import { StoreDirectory } from "@/components/StoreDirectory";
 import { Footer } from "@/components/marketing/Footer";
 import { SALES_COMMISSION_RATE } from "@/lib/plans";
 
+// Toujours lire la base : un produit publié doit apparaître tout de suite.
+export const dynamic = "force-dynamic";
+
 const sellFeatures = [
   { t: "Publiez en quelques minutes", d: "Titre, prix, fichier : votre produit est prêt à être vendu." },
   { t: "Encaissez localement", d: "Mobile Money et carte bancaire, avec les paiements Chariow." },

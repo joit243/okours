@@ -5,6 +5,9 @@ import { AdminCommunities } from "@/components/AdminTools";
 import { SubscribersOnly } from "@/components/RoleGates";
 import { Footer } from "@/components/marketing/Footer";
 
+// Toujours lire la base : un produit publié doit apparaître tout de suite.
+export const dynamic = "force-dynamic";
+
 const benefits = [
   { t: "Entraide entre membres", d: "Posez vos questions, les autres membres vous répondent." },
   { t: "Lives réguliers", d: "Sessions en direct avec les formateurs et les animateurs." },

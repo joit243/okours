@@ -5,6 +5,9 @@ import { CourseExplorer } from "@/components/marketing/CourseExplorer";
 import { Footer } from "@/components/marketing/Footer";
 import { AdminProducts } from "@/components/AdminTools";
 
+// Toujours lire la base : un produit publié doit apparaître tout de suite.
+export const dynamic = "force-dynamic";
+
 export default async function Cours() {
   const courses = await listCourses();
   return (

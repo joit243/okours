@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { FILE_FIELDS, fileKind, formatSize, KIND_ICON, KIND_LABEL, saveAttachments, type Attachment, type ProductFile } from "@/lib/files";
+import { FILE_FIELDS, fileKind, formatSize, KIND_ICON, KIND_LABEL, pdfPageCount, saveAttachments, saveExtract, type Attachment, type ProductFile } from "@/lib/files";
 import { embedUrl } from "@/lib/video";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
 
@@ -109,6 +109,20 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
     load(); onChange?.();
   }
 
+  async function makeExtract(f: ProductFile) {
+    if (!f.path) return;
+    setMsg(null); setBusy(`Préparation de l'aperçu de « ${f.name} »…`);
+    const { data } = await db().storage.from("fichiers").download(f.path);
+    if (!data) { setBusy(null); return setMsg("Lecture du fichier impossible."); }
+    const pages = await pdfPageCount(data);
+    if (!pages || pages < 2) { setBusy(null); return setMsg("Ce PDF est trop court (ou protégé) pour en faire un aperçu."); }
+    const n = Math.min(3, pages - 1);
+    const err = await saveExtract(db(), ownerId, productId, data, f.name, n, f.lesson_id, files.length + 1);
+    setBusy(null);
+    setMsg(err ? `Aperçu impossible : ${err}` : `Aperçu créé : les visiteurs peuvent lire les ${n} premières pages.`);
+    load(); onChange?.();
+  }
+
   async function togglePreview(f: ProductFile) {
     await db().from("product_files").update({ is_preview: !f.is_preview }).eq("id", f.id);
     load(); onChange?.();
@@ -143,7 +157,10 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
                     <span className="muted">{KIND_LABEL[k]}{f.size ? ` · ${formatSize(f.size)}` : ""}{f.lesson_id ? ` · ${lessonTitle(f.lesson_id) ?? "Leçon"}` : ""}</span>
                   </div>
                   <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                    <button className={f.is_preview ? "btn on" : "btn"} onClick={() => togglePreview(f)}>{f.is_preview ? "✓ Extrait gratuit" : "Rendre gratuit"}</button>
+                    {k === "pdf" && !f.is_preview && !files.some((x) => x.is_preview && x.name.endsWith(` · ${f.name}`)) && (
+                      <button className="btn" onClick={() => makeExtract(f)} disabled={!!busy} title="Crée un PDF avec les premières pages, lisible par tous">Créer un aperçu (premières pages)</button>
+                    )}
+                    <button className={f.is_preview ? "btn on" : "btn"} onClick={() => togglePreview(f)} title="Un fichier gratuit est lisible entièrement par tous">{f.is_preview ? "✓ Gratuit pour tous" : "Rendre gratuit"}</button>
                     <button className="btn" onClick={() => remove(f)}>Supprimer</button>
                   </span>
                 </div>
@@ -151,6 +168,41 @@ export function FileManager({ productId, ownerId, lessons, onChange }: {
             );
           })}
         </div>
+      )}
+    </section>
+  );
+}
+
+/** Aperçu gratuit affiché directement sur la page du produit (premières pages d'un ebook, extrait…). */
+export function FreePreview({ files }: { files: ProductFile[] }) {
+  const previews = files.filter((f) => f.is_preview && !f.is_link && f.path);
+  const [cur, setCur] = useState(0);
+  const [url, setUrl] = useState<string | null>(null);
+  const f = previews[cur];
+  useEffect(() => {
+    setUrl(null);
+    if (f) signedUrl(f).then(setUrl);
+  }, [f]);
+  if (!f) return null;
+  const k = fileKind(f.mime, f.name);
+  return (
+    <section className="panel pd-preview" id="apercu">
+      <div className="row"><h2>Aperçu gratuit</h2><span className="spacer" />
+        {previews.length > 1 && (
+          <select className="field" style={{ width: "auto" }} value={cur} onChange={(e) => setCur(Number(e.target.value))} aria-label="Choisir l'aperçu">
+            {previews.map((p, i) => <option key={p.id} value={i}>{p.name}</option>)}
+          </select>
+        )}
+      </div>
+      <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>{f.name}. Le reste du contenu est disponible après l'achat.</p>
+      {!url ? <p className="muted">Chargement de l'aperçu…</p> : (
+        <>
+          {k === "pdf" && <iframe src={`${url}#toolbar=0`} title={f.name} />}
+          {k === "image" && <img src={url} alt={f.name} style={{ width: "100%", borderRadius: 14 }} />}
+          {k === "video" && <video src={url} controls playsInline style={{ width: "100%", borderRadius: 14 }} />}
+          {k === "audio" && <audio src={url} controls style={{ width: "100%" }} />}
+          {k === "pdf" && <a className="ok-link" style={{ margin: 0 }} href={url} target="_blank" rel="noopener noreferrer">Ouvrir l'aperçu en plein écran →</a>}
+        </>
       )}
     </section>
   );

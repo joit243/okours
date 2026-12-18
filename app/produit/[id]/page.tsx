@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useCan, useRole } from "@/lib/roles";
 import { formatMoney } from "@/lib/currency";
 import { BuyButton } from "@/components/BuyButton";
-import { ProductFileList } from "@/components/ProductFiles";
+import { FreePreview, ProductFileList } from "@/components/ProductFiles";
 import { FILE_FIELDS, fileKind, formatSize, type ProductFile } from "@/lib/files";
 import { initials } from "@/lib/stores";
 import { loginThen } from "@/lib/links";
@@ -129,6 +129,7 @@ export default function Apercu() {
                 : <a className="btn primary" href="#fichiers">Accéder à mes fichiers</a>
             ) : user ? <BuyButton id={p.id} title={p.title} free={free} />
               : <Link className="btn primary" href={loginThen(`/produit/${p.id}`)}>{free ? "S'inscrire gratuitement" : "Acheter"}</Link>}
+            {!access && files.some((f) => f.is_preview && f.path) && <a className="btn" href="#apercu">📖 Lire l'aperçu gratuit</a>}
           </div>
           {access && !isOwner && <p className="sub-ok" style={{ marginTop: 8 }}>{isCourse ? "Vous êtes inscrit à ce cours." : "Vous avez accès à ce produit."}</p>}
         </div>
@@ -140,6 +141,8 @@ export default function Apercu() {
             <h2>Description</h2>
             <p style={{ whiteSpace: "pre-line" }}>{p.description || "Le créateur n'a pas encore ajouté de description."}</p>
           </section>
+
+          {!access && <FreePreview files={files} />}
 
           {isCourse && (
             <section className="panel">
