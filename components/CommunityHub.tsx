@@ -28,37 +28,13 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 const POST_TAGS = ["Question", "Victoire", "Retour demandé", "Opportunité"];
 
-const seedPosts: Post[] = [
-  { id: 1, author: "Kofi Mensah", tag: "Victoire", text: "Première vente de mon ebook ce matin grâce aux conseils du live de mardi. Merci à tous !", likes: 24, comments: 6 },
-  { id: 2, author: "Fatou Ndiaye", tag: "Retour demandé", text: "Voici la page de vente de ma formation. Le titre est-il assez clair ?", likes: 9, comments: 11 },
-  { id: 3, author: "Ibrahim Sow", tag: "Opportunité", text: "Je cherche un monteur vidéo pour 4 vidéos par mois. Mission rémunérée, écrivez-moi.", likes: 15, comments: 4 },
-];
-const seedMessages: Record<string, Message[]> = {
-  general: [{ id: 1, author: "Kofi Mensah", text: "Qui accepte déjà Orange Money et Wave sur une même page de paiement ?" }],
-};
-const lives = [
-  { day: "MAR", date: "22", title: "Trouver son prix de vente", host: "Awa Diallo", time: "19 h 00" },
-  { day: "JEU", date: "24", title: "Séance de retours sur vos projets", host: "Équipe Okours", time: "20 h 00" },
-  { day: "SAM", date: "26", title: "Questions-réponses : Mobile Money", host: "Kofi Mensah", time: "11 h 00" },
-];
-const challenges = [
-  { title: "Publier 3 vidéos cette semaine", done: 64, people: 38 },
-  { title: "Créer sa première page de vente", done: 41, people: 22 },
-  { title: "Faire une vente avant la fin du mois", done: 18, people: 15 },
-];
-const resources = [
-  { kind: "Modèle", title: "Page de vente prête à remplir" },
-  { kind: "Checklist", title: "Lancer un produit en 7 jours" },
-  { kind: "Fichier", title: "Pack de miniatures modifiables" },
-  { kind: "Guide", title: "Fixer ses prix en FCFA et en euros" },
-];
-const memberBoard = [
-  { name: "Kofi Mensah", points: 1240, role: "Formateur" },
-  { name: "Fatou Ndiaye", points: 980, role: "Créatrice" },
-  { name: "Ibrahim Sow", points: 760, role: "Créateur" },
-  { name: "Grâce Mbala", points: 610, role: "Membre" },
-  { name: "Yao Kouassi", points: 420, role: "Membre" },
-];
+// Aucune donnée fictive : le contenu vient des membres et des animateurs.
+const seedPosts: Post[] = [];
+const seedMessages: Record<string, Message[]> = {};
+const lives: { day: string; date: string; title: string; host: string; time: string }[] = [];
+const challenges: { title: string; done: number; people: number }[] = [];
+const resources: { kind: string; title: string }[] = [];
+const memberBoard: { name: string; points: number; role: string }[] = [];
 
 const initials = (n: string) => n.split(" ").filter((w) => /^\p{L}/u.test(w)).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
@@ -67,8 +43,8 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
   const me = profile?.full_name || "Vous";
   const canCreate = view === "admin" || (view !== "visiteur" && profile?.role === "membre");
 
-  const [servers, setServers] = useState<Server[]>(initialCommunities.map((c, i) => ({
-    ...c, owner: ["Awa Diallo", "Jooel", "Mariam Traoré"][i] ?? "",
+  const [servers, setServers] = useState<Server[]>(initialCommunities.map((c) => ({
+    ...c, owner: "",
     channels: [{ id: "general", name: "général" }, { id: "annonces", name: "annonces" }, { id: "entraide", name: "entraide" }],
   })));
   const [activeId, setActiveId] = useState(servers[0]?.id ?? "");
@@ -116,7 +92,22 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
   const [error, setError] = useState<string | null>(null);
 
   const server = servers.find((s) => s.id === activeId) ?? servers[0];
-  if (!server) return <p className="muted">Aucune communauté pour le moment.</p>;
+  if (!server) {
+    return (
+      <div className="cm-create" style={{ maxWidth: 640 }}>
+        <h3>Aucune communauté pour le moment</h3>
+        <p className="muted">Les communautés créées sur Okours apparaîtront ici.{canCreate ? " Créez la première pour réunir vos clients et vos élèves." : ""}</p>
+        {canCreate ? (
+          <form onSubmit={createServer} style={{ display: "grid", gap: 10 }}>
+            <input className="field" placeholder="Nom de la communauté" value={newName} onChange={(e) => setNewName(e.target.value)} aria-label="Nom" />
+            <input className="field" placeholder="À qui s'adresse-t-elle ?" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} aria-label="Description" />
+            {error && <p role="alert" style={{ color: "#c0392b", fontSize: 13 }}>{error}</p>}
+            <div><button className="btn primary" type="submit">Créer la communauté</button></div>
+          </form>
+        ) : <Link href="/abonnement?plan=membre" className="btn primary">Créer une communauté avec le plan Membre</Link>}
+      </div>
+    );
+  }
   const chanKey = `${server.id}/${channelId}`;
   const chat = messages[chanKey] ?? (server.id === servers[0]?.id ? messages[channelId] ?? [] : []);
 
@@ -221,6 +212,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
                     </div>
                   </div>
                 </form>
+                {posts.length === 0 && <p className="muted">Aucune publication pour le moment. Soyez le premier à écrire.</p>}
                 {posts.map((p) => (
                   <article className="cm-post" key={p.id}>
                     <div className="row"><div className="ck-avatar">{initials(p.author)}</div><b>{p.author}</b><span className="cm-tag">{p.tag}</span></div>
@@ -258,6 +250,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
 
             {tab === "lives" && (
               <div className="cm-list">
+                {lives.length === 0 && <p className="muted">Aucun live programmé pour le moment.</p>}
                 {lives.map((l) => (
                   <div className="cm-event" key={l.title}>
                     <div className="cm-date"><span>{l.day}</span><strong>{l.date}</strong></div>
@@ -270,6 +263,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
 
             {tab === "defis" && (
               <div className="cm-list">
+                {challenges.length === 0 && <p className="muted">Aucun défi en cours pour le moment.</p>}
                 {challenges.map((c) => (
                   <div className="cm-challenge" key={c.title}>
                     <div className="row"><b>{c.title}</b><span className="spacer" /><span className="muted">{c.people} participants</span></div>
@@ -282,6 +276,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
 
             {tab === "ressources" && (
               <div className="cm-res">
+                {resources.length === 0 && <p className="muted">L'animateur n'a pas encore partagé de ressource.</p>}
                 {resources.map((r) => (
                   <div className="cm-res-item" key={r.title}><span className="cm-tag">{r.kind}</span><b>{r.title}</b>
                     <button className="btn" onClick={() => setOpened(opened === r.title ? null : r.title)}>{opened === r.title ? "Fermer" : "Ouvrir"}</button>
@@ -294,6 +289,7 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
             {tab === "membres" && (
               <div className="adm-table">
                 <div className="adm-row adm-head"><span>Membre</span><span>Rôle</span><span>Points</span><span>Rang</span></div>
+                {memberBoard.length === 0 && <div className="adm-row"><span className="muted">Le classement apparaîtra avec l'activité des membres.</span></div>}
                 {memberBoard.map((m, i) => (
                   <div className="adm-row" key={m.name}>
                     <span className="row"><span className="ck-avatar">{initials(m.name)}</span><b>{m.name}</b></span>
@@ -310,17 +306,11 @@ export function CommunityHub({ initialCommunities }: { initialCommunities: Commu
           <aside className="cm-side">
             <div className="cm-card">
               <h4>Prochain live</h4>
-              <b>{lives[0].title}</b>
-              <p className="muted">{lives[0].day} {lives[0].date} · {lives[0].time}</p>
+              {lives[0] ? <><b>{lives[0].title}</b><p className="muted">{lives[0].day} {lives[0].date} · {lives[0].time}</p></> : <p className="muted">Aucun live programmé.</p>}
             </div>
             <div className="cm-card">
               <h4>Défi du mois</h4>
-              <b>{challenges[0].title}</b>
-              <div className="ok-progress" style={{ marginTop: 8 }}><span style={{ width: `${challenges[0].done}%` }} /></div>
-            </div>
-            <div className="cm-card">
-              <h4>Les plus actifs</h4>
-              {memberBoard.slice(0, 3).map((m) => <p key={m.name} className="row" style={{ gap: 8 }}><span className="ck-avatar">{initials(m.name)}</span>{m.name}</p>)}
+              {challenges[0] ? <><b>{challenges[0].title}</b><div className="ok-progress" style={{ marginTop: 8 }}><span style={{ width: `${challenges[0].done}%` }} /></div></> : <p className="muted">Aucun défi en cours.</p>}
             </div>
           </aside>
         </div>

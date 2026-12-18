@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase";
-import { communities as sampleCommunities, courses as sampleCourses, products as sampleProducts, type Community, type Course, type Product } from "./data";
+import type { Community, Course, Product } from "./data";
 
 /**
  * Accès aux données. Avec Supabase configuré, on lit la base ; sinon, ou en cas d'erreur,
@@ -8,15 +8,14 @@ import { communities as sampleCommunities, courses as sampleCourses, products as
 
 export async function listCourses(): Promise<Course[]> {
   const supabase = getSupabase();
-  if (!supabase) return sampleCourses;
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("products")
     .select("id, title, price_minor, cover_url, lessons(id), profiles(full_name)")
     .eq("kind", "course")
     .eq("published", true)
     .order("created_at", { ascending: false });
-  // Tant qu'aucun cours n'est publié, on montre les exemples pour que la page ne soit pas vide.
-  if (error || !data || data.length === 0) return sampleCourses;
+  if (error || !data || data.length === 0) return [];
   return data.map((row) => ({
     id: row.id,
     title: row.title,
@@ -31,15 +30,14 @@ export async function listCourses(): Promise<Course[]> {
 
 export async function listProducts(): Promise<Product[]> {
   const supabase = getSupabase();
-  if (!supabase) return sampleProducts;
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("products")
     .select("id, title, kind, price_minor, description, cover_url, profiles(full_name)")
     .eq("published", true)
     .neq("kind", "course")
     .order("created_at", { ascending: false });
-  // Tant qu'aucun produit n'est publié, on montre les exemples pour que la boutique ne soit pas vide.
-  if (error || !data || data.length === 0) return sampleProducts;
+  if (error || !data || data.length === 0) return [];
   const kindLabel: Record<string, string> = { digital: "Fichier", ebook: "Ebook", template: "Template", licence: "Licence", bundle: "Bundle", service: "Coaching" };
   return data.map((row) => ({
     id: row.id,
@@ -55,11 +53,11 @@ export async function listProducts(): Promise<Product[]> {
 
 export async function listCommunities(): Promise<Community[]> {
   const supabase = getSupabase();
-  if (!supabase) return sampleCommunities;
+  if (!supabase) return [];
   const { data, error } = await supabase
     .from("communities")
     .select("id, name, description")
     .order("created_at", { ascending: false });
-  if (error || !data || data.length === 0) return sampleCommunities;
+  if (error || !data || data.length === 0) return [];
   return data.map((row) => ({ id: row.id, name: row.name, description: row.description ?? "", members: 0 }));
 }

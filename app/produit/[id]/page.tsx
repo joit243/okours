@@ -21,7 +21,8 @@ const KIND: Record<string, string> = { digital: "Fichier", ebook: "Ebook", templ
 /** Aperçu détaillé d'un produit ou d'une formation : description, programme, fichiers inclus, créateur, achat. */
 export default function Apercu() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useRole();
+  const { user, view, actual } = useRole();
+  const [clientView, setClientView] = useState(false);
   const isStaff = useCan("moderateur");
   const [p, setP] = useState<Product | null | undefined>(undefined);
   const [owner, setOwner] = useState<Owner | null>(null);
@@ -30,7 +31,7 @@ export default function Apercu() {
   const [files, setFiles] = useState<ProductFile[]>([]);
   const [fresh, setFresh] = useState(false);
   useEffect(() => { setFresh(new URLSearchParams(window.location.search).has("nouveau")); }, []);
-  const [access, setAccess] = useState(false);
+  const [realAccess, setAccess] = useState(false);
   const [done, setDone] = useState(0);
 
   const load = useCallback(async () => {
@@ -73,6 +74,9 @@ export default function Apercu() {
     );
   }
 
+  // En mode « Voir en tant que » ou « Voir comme un client », on montre exactement ce que voit un client qui n'a pas payé.
+  const previewing = view !== actual || clientView;
+  const access = realAccess && !previewing;
   const isOwner = user?.id === p.owner_id;
   const isCourse = p.kind === "course";
   const free = p.price_minor === 0;
@@ -101,6 +105,7 @@ export default function Apercu() {
         <div className="pd-owner">
           <span>{isOwner ? "Votre offre" : "Gestion"}</span>
           <span className="spacer" />
+          <button className={clientView ? "btn on" : "btn"} onClick={() => setClientView(!clientView)}>{clientView ? "✓ Vue client (sans achat)" : "👁 Voir comme un client"}</button>
           <Link className="btn primary" href={`/produit/${p.id}/modifier`}>✎ Modifier, leçons et fichiers</Link>
           {store && <Link className="btn" href={`/boutique/${store.slug}`}>Ma boutique</Link>}
         </div>
@@ -165,6 +170,9 @@ export default function Apercu() {
 
           <section className="panel" id="fichiers">
             <div className="row"><h2>{isCourse ? "Ressources du cours" : "Fichiers inclus"}</h2><span className="spacer" /><span className="muted">{files.length} fichier{files.length > 1 ? "s" : ""}</span></div>
+            {realAccess && !previewing && (isOwner || isStaff) && (
+              <p className="pd-note">🔓 Vous voyez ces fichiers parce que vous êtes {isOwner ? "le créateur" : "dans l'équipe Okours"}. Un client qui n'a pas payé voit un cadenas 🔒 et ne peut ni lire ni télécharger. <button className="ok-link" style={{ margin: 0, background: "none", border: 0, cursor: "pointer", padding: 0 }} onClick={() => setClientView(true)}>Vérifier en vue client →</button></p>
+            )}
             <ProductFileList files={isCourse ? globalFiles : files} access={access} empty={isCourse && files.length > 0 ? "Les fichiers de ce cours sont rangés dans les leçons." : "Aucun fichier joint pour le moment."} />
           </section>
 

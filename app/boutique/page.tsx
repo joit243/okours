@@ -36,7 +36,7 @@ export default async function Boutique() {
           <div className="sh-mock">
             <div className="sh-mock-cover"><span>EBOOK</span></div>
             <b>Guide : vendre en FCFA</b>
-            <p>par Kofi Mensah</p>
+            <p>par votre boutique</p>
             <div className="sh-mock-pay">
               <span>Mobile Money</span><span>Carte</span>
             </div>

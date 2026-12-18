@@ -35,7 +35,7 @@ export function CourseExplorer({ courses }: { courses: Course[] }) {
         ))}
       </div>
       <p className="muted ck-count">{list.length} cours</p>
-      {list.length === 0 ? <div className="empty">Aucun cours ne correspond à votre recherche.</div> : (
+      {list.length === 0 ? <div className="empty">{courses.length === 0 ? "Aucun cours publié pour le moment. Revenez bientôt !" : "Aucun cours ne correspond à votre recherche."}</div> : (
         <div className="ck-grid">{list.map((c) => <CourseCard c={c} key={c.id} />)}</div>
       )}
     </div>

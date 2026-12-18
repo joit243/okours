@@ -99,9 +99,13 @@ export default async function Accueil() {
       <section className="mk-section">
         <p className="mk-kicker">À la une</p>
         <h2 className="mk-h2">Les cours du moment.</h2>
-        <Carousel label="Cours à la une">
-          {courses.map((c) => <CourseCard c={c} key={c.id} />)}
-        </Carousel>
+        {courses.length > 0 ? (
+          <Carousel label="Cours à la une">
+            {courses.map((c) => <CourseCard c={c} key={c.id} />)}
+          </Carousel>
+        ) : (
+          <div className="empty">Les premiers cours arrivent bientôt. <Link className="ok-link" style={{ margin: 0 }} href="/devenir-formateur">Devenez formateur Okours →</Link></div>
+        )}
         <div className="ok-impact">
           <div><h3>Autonomie</h3><p>Des compétences concrètes, utilisables dès la première semaine.</p></div>
           <div><h3>Revenus</h3><p>Une boutique prête à vendre et des paiements locaux, sans démarches compliquées.</p></div>
