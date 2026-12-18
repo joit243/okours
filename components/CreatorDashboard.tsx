@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useRole } from "@/lib/roles";
 import { SALES_COMMISSION_RATE } from "@/lib/plans";
 
-type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; published: boolean };
+type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; published: boolean; cover_url: string | null };
 type Sale = { id: string; amount_minor: number; commission_minor: number; status: string; created_at: string; buyer: { full_name: string } | null; products: { title: string; currency: string; owner_id: string } | null };
 
 const PAID = ["paye", "payé", "completed", "settled"];
@@ -20,7 +20,7 @@ export function CreatorDashboard({ version = 0 }: { version?: number }) {
   useEffect(() => {
     const c = getSupabase();
     if (!c || !user) return;
-    c.from("products").select("id, title, kind, price_minor, currency, published").eq("owner_id", user.id).order("created_at", { ascending: false })
+    c.from("products").select("id, title, kind, price_minor, currency, published, cover_url").eq("owner_id", user.id).order("created_at", { ascending: false })
       .then(({ data }) => setProducts((data as Product[]) ?? []));
     c.from("orders").select("id, amount_minor, commission_minor, status, created_at, buyer:profiles(full_name), products!inner(title, currency, owner_id)")
       .eq("products.owner_id", user.id).order("created_at", { ascending: false })
@@ -58,13 +58,16 @@ export function CreatorDashboard({ version = 0 }: { version?: number }) {
         </div>
       )}
 
-      <div className="section-head"><div><h2>Mes produits et cours</h2><p>Un produit apparaît dans la boutique une fois publié par l'équipe Okours.</p></div></div>
-      {products.length === 0 ? <div className="empty" style={{ marginBottom: 24 }}>Vous n'avez pas encore de produit ni de cours. Utilisez les formulaires ci-dessous.</div> : (
+      <div className="section-head"><div><h2>Mes produits et cours</h2><p>Un produit apparaît dans la boutique une fois publié par l'équipe Okours.</p></div><a className="btn primary" href="/espace-createur/nouveau">＋ Ajouter une offre</a></div>
+      {products.length === 0 ? <div className="empty" style={{ marginBottom: 24 }}>Vous n'avez pas encore de produit ni de cours. Cliquez sur « Ajouter une offre ».</div> : (
         <div className="adm-table" style={{ marginBottom: 24 }}>
           <div className="adm-row adm-head"><span>Produit</span><span>Type</span><span>Prix</span><span>Statut</span></div>
           {products.map((p) => (
             <div className="adm-row" key={p.id}>
-              <span><b>{p.title}</b><br /><a className="ok-link" style={{ margin: 0, fontSize: 12.5 }} href={`/produit/${p.id}`}>Aperçu, fichiers et pièces jointes →</a></span>
+              <span className="cd-prod">
+                {p.cover_url ? <img src={p.cover_url} alt="" className="cd-thumb" /> : <span className="cd-thumb cd-thumb-empty" aria-hidden="true">{(kindLabel[p.kind] ?? p.kind).slice(0, 1)}</span>}
+                <span><b>{p.title}</b><br /><span className="row" style={{ gap: 10 }}><a className="ok-link" style={{ margin: 0, fontSize: 12.5 }} href={`/produit/${p.id}/modifier`}>Modifier</a><a className="ok-link" style={{ margin: 0, fontSize: 12.5 }} href={`/produit/${p.id}`}>Aperçu</a></span></span>
+              </span>
               <span>{kindLabel[p.kind] ?? p.kind}</span>
               <span>{p.price_minor.toLocaleString("fr-FR")} {p.currency}</span>
               <span><span className="tag">{p.published ? "Publié" : "Brouillon"}</span></span>

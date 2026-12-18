@@ -1,29 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { CreatorDashboard } from "@/components/CreatorDashboard";
-import { ProductForm } from "@/components/ProductForm";
-import { StoreForm } from "./StoreForm";
-import { CourseForm } from "./CourseForm";
 
-/** Tableau de bord + formulaires ; la liste se recharge après chaque création. */
+/** Tableau de bord : raccourcis vers la boutique et l'ajout d'offres, puis ventes et produits. */
 export function CreatorWorkspace() {
-  const [version, setVersion] = useState(0);
-  const bump = () => setVersion((v) => v + 1);
   return (
     <>
-      <nav className="cr-jump" aria-label="Aller à">
-        <a href="#ventes">Mes ventes</a>
-        <a href="#boutique">Modifier ma boutique</a>
-        <a href="#produit">Ajouter un produit</a>
-        <a href="#cours">Ajouter un cours</a>
-      </nav>
-      <div id="ventes"><CreatorDashboard version={version} /></div>
-      <div className="cr-grid">
-        <section id="boutique"><StoreForm /></section>
-        <section id="produit"><ProductForm onCreated={bump} /></section>
+      <div className="cw-actions">
+        <Link href="/ma-boutique" className="cw-card cw-main">
+          <span className="cw-ico" aria-hidden="true">🏪</span>
+          <b>Voir ma boutique</b>
+          <span>Votre vitrine telle que vos clients la voient, avec vos produits, services et formations.</span>
+        </Link>
+        <Link href="/espace-createur/nouveau" className="cw-card">
+          <span className="cw-ico" aria-hidden="true">＋</span>
+          <b>Ajouter une offre</b>
+          <span>Produit numérique, service ou formation.</span>
+        </Link>
+        <Link href="/espace-createur/boutique" className="cw-card">
+          <span className="cw-ico" aria-hidden="true">✎</span>
+          <b>Présentation de la boutique</b>
+          <span>Nom, logo, couleur, paiements, WhatsApp.</span>
+        </Link>
       </div>
-      <section id="cours" style={{ marginTop: 16 }}><CourseForm onCreated={bump} /></section>
+      <CreatorDashboard />
     </>
   );
 }

@@ -16,7 +16,8 @@ const glyph: Record<string, ReactNode> = {
 export function CourseCard({ c }: { c: Course }) {
   return (
     <article className="ck-card">
-      <div className={`ck-thumb ${tone[c.category] ?? "t-business"}`}>
+      <div className={`ck-thumb ${tone[c.category] ?? "t-business"}${c.cover ? " has-img" : ""}`}>
+        {c.cover && <img src={c.cover} alt="" className="ck-img" />}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           {glyph[c.category] ?? glyph.Business}
         </svg>

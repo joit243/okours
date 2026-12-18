@@ -16,6 +16,7 @@ const items: { href: string; label: string; min?: View; max?: View; auth?: boole
   { href: "/tarifs", label: "Abonnements", max: "createur" },
   { href: "/reseau", label: "Réseau", min: "createur" },
   { href: "/communautes", label: "Communautés", min: "createur" },
+  { href: "/ma-boutique", label: "Ma boutique", min: "createur" },
   { href: "/espace-createur", label: "Tableau de bord", min: "createur" },
   { href: "/devenir-formateur", label: "Devenir formateur" },
 ];

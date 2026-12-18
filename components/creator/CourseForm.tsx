@@ -5,12 +5,13 @@ import { getSupabase } from "@/lib/supabase";
 import { useCan, useRole } from "@/lib/roles";
 import { saveAttachments, type Attachment } from "@/lib/files";
 import { AttachmentPicker } from "@/components/AttachmentPicker";
+import { CoverPicker } from "@/components/CoverPicker";
 
 type Lesson = { title: string; content: string; video_url: string; items: Attachment[] };
 const empty = (): Lesson => ({ title: "", content: "", video_url: "", items: [] });
 
 /** Création d'un cours avec ses leçons. Enregistré en brouillon, publié par l'équipe. */
-export function CourseForm({ onCreated }: { onCreated?: () => void }) {
+export function CourseForm({ onCreated }: { onCreated?: (id: string) => void }) {
   const { user } = useRole();
   const isStaff = useCan("moderateur");
   const [title, setTitle] = useState("");
@@ -22,6 +23,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [courseItems, setCourseItems] = useState<Attachment[]>([]);
+  const [cover, setCover] = useState<string | null>(null);
   const [step, setStep] = useState<string | null>(null);
 
   const setItems = (i: number, v: Attachment[]) => setLessons(lessons.map((l, j) => (j === i ? { ...l, items: v } : l)));
@@ -45,7 +47,7 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
     setBusy(true);
     const c = getSupabase()!;
     const { data, error } = await c.from("products").insert({
-      published: isStaff, owner_id: user.id, title: title.trim(), kind: "course", price_minor: p, currency, description: desc.trim() || null,
+      published: isStaff, owner_id: user.id, title: title.trim(), kind: "course", price_minor: p, currency, description: desc.trim() || null, cover_url: cover,
     }).select("id").single();
     if (error || !data) { setBusy(false); return setMsg(error?.message ?? "Création impossible."); }
     const { data: rows, error: e2 } = await c.from("lessons").insert(filled.map((l, i) => ({
@@ -60,21 +62,18 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
       pos += l.items.length;
     }
     if (courseItems.length) errors.push(...await saveAttachments(c, user.id, data.id, courseItems, null, pos, setStep));
-    const total = filled.reduce((n, l) => n + l.items.length, 0) + courseItems.length - errors.length;
     setBusy(false); setStep(null);
-    setTitle(""); setDesc(""); setPrice("0"); setLessons([empty()]); setCourseItems([]);
     setCreated(data.id);
-    setMsg(errors.length
-      ? `Cours enregistré, mais ${errors.length} pièce(s) jointe(s) n'ont pas pu être envoyées : ${errors.join(" · ")}`
-      : `Cours enregistré avec ${filled.length} leçon${filled.length > 1 ? "s" : ""}${total ? ` et ${total} pièce${total > 1 ? "s" : ""} jointe${total > 1 ? "s" : ""}` : ""}. ${isStaff ? "Il est publié dans votre boutique." : "Il sera visible après validation par l'équipe."}`);
-    onCreated?.();
+    if (errors.length) return setMsg(`Cours enregistré, mais ${errors.length} pièce(s) jointe(s) n'ont pas pu être envoyées : ${errors.join(" · ")}. Vous pourrez les rajouter depuis « Modifier ».`);
+    onCreated?.(data.id);
   }
 
   return (
     <form className="panel cr-form" onSubmit={submit}>
-      <h3>Nouveau cours</h3>
+      <h3>Nouvelle formation / cours</h3>
       <label>Titre du cours<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex. : Monter ses vidéos au smartphone" /></label>
-      <label>Description<textarea className="field" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ce que l'élève saura faire à la fin." /></label>
+      <CoverPicker value={cover} onChange={setCover} />
+      <label>Description<textarea className="field" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ce que l'élève saura faire à la fin." /></label>
       <label>Prix (0 = gratuit)<div className="price-row">
         <input className="field" type="number" inputMode="numeric" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Ex. : 15000" />
         <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value)} aria-label="Devise"><option value="XOF">FCFA</option><option value="CDF">CDF</option><option value="USD">USD</option><option value="EUR">EUR</option></select>
@@ -102,9 +101,9 @@ export function CourseForm({ onCreated }: { onCreated?: () => void }) {
       </div>
 
       <AttachmentPicker value={courseItems} onChange={setCourseItems} title="Ressources pour tout le cours (ebook, support PDF, bonus…)" />
-      {step && <p role="status" className="muted">{step}</p>}
+      {step && <p role="status" className="cr-step">{step}</p>}
       {msg && <p role="status" className="muted">{msg}</p>}
-      {created && <a className="btn" href={`/produit/${created}`} style={{ justifySelf: "start" }}>Voir l'aperçu du cours →</a>}
+      {created && <a className="btn" href={`/produit/${created}/modifier`} style={{ justifySelf: "start" }}>Ouvrir le cours pour compléter →</a>}
       <div><button className="btn primary" type="submit" disabled={busy}>{busy ? "Enregistrement…" : "Enregistrer le cours"}</button></div>
     </form>
   );

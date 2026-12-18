@@ -7,12 +7,12 @@ import { getSupabase } from "@/lib/supabase";
 import { useCan, useRole } from "@/lib/roles";
 import { formatMoney } from "@/lib/currency";
 import { BuyButton } from "@/components/BuyButton";
-import { FileManager, ProductFileList } from "@/components/ProductFiles";
+import { ProductFileList } from "@/components/ProductFiles";
 import { FILE_FIELDS, fileKind, formatSize, type ProductFile } from "@/lib/files";
 import { initials } from "@/lib/stores";
 import { loginThen } from "@/lib/links";
 
-type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; description: string | null; published: boolean; owner_id: string; created_at: string };
+type Product = { id: string; title: string; kind: string; price_minor: number; currency: string; description: string | null; published: boolean; owner_id: string; created_at: string; cover_url: string | null };
 type Owner = { full_name: string; avatar_url: string | null; bio: string | null; is_trainer: boolean | null };
 type Outline = { lesson_id: string; position: number; title: string; has_video: boolean; has_content: boolean };
 
@@ -28,13 +28,15 @@ export default function Apercu() {
   const [store, setStore] = useState<{ name: string; slug: string } | null>(null);
   const [outline, setOutline] = useState<Outline[]>([]);
   const [files, setFiles] = useState<ProductFile[]>([]);
+  const [fresh, setFresh] = useState(false);
+  useEffect(() => { setFresh(new URLSearchParams(window.location.search).has("nouveau")); }, []);
   const [access, setAccess] = useState(false);
   const [done, setDone] = useState(0);
 
   const load = useCallback(async () => {
     const c = getSupabase();
     if (!c || !/^[0-9a-f-]{36}$/i.test(id)) return setP(null);
-    const { data } = await c.from("products").select("id, title, kind, price_minor, currency, description, published, owner_id, created_at").eq("id", id).maybeSingle();
+    const { data } = await c.from("products").select("id, title, kind, price_minor, currency, description, published, owner_id, created_at, cover_url").eq("id", id).maybeSingle();
     const prod = data as Product | null;
     setP(prod);
     if (!prod) return;
@@ -93,10 +95,19 @@ export default function Apercu() {
 
   return (
     <div className="pd-page">
+      {fresh && <p className="sub-ok pd-fresh">✓ C'est enregistré ! Voici la page que verront vos clients.</p>}
       {!p.published && <p className="role-warn st-closed">Brouillon : visible seulement par vous et l'équipe Okours, jusqu'à sa publication.</p>}
+      {(isOwner || isStaff) && (
+        <div className="pd-owner">
+          <span>{isOwner ? "Votre offre" : "Gestion"}</span>
+          <span className="spacer" />
+          <Link className="btn primary" href={`/produit/${p.id}/modifier`}>✎ Modifier, leçons et fichiers</Link>
+          {store && <Link className="btn" href={`/boutique/${store.slug}`}>Ma boutique</Link>}
+        </div>
+      )}
 
       <header className="pd-hero">
-        <div className="pd-cover"><span>{KIND[p.kind] ?? p.kind}</span></div>
+        <div className={p.cover_url ? "pd-cover has-img" : "pd-cover"}>{p.cover_url ? <img src={p.cover_url} alt={p.title} /> : <span>{KIND[p.kind] ?? p.kind}</span>}</div>
         <div className="pd-head">
           <span className="pg-kicker">{isCourse ? "Formation" : KIND[p.kind] ?? "Produit"}</span>
           <h1>{p.title}</h1>
@@ -157,8 +168,8 @@ export default function Apercu() {
             <ProductFileList files={isCourse ? globalFiles : files} access={access} empty={isCourse && files.length > 0 ? "Les fichiers de ce cours sont rangés dans les leçons." : "Aucun fichier joint pour le moment."} />
           </section>
 
-          {(isOwner || isStaff) && (
-            <FileManager productId={p.id} ownerId={p.owner_id} lessons={outline.map((l) => ({ id: l.lesson_id, title: l.title }))} onChange={load} />
+          {(isOwner || isStaff) && files.length === 0 && (
+            <div className="empty">Aucun fichier joint. <Link className="ok-link" style={{ margin: 0 }} href={`/produit/${p.id}/modifier`}>Ajouter des fichiers ou des liens →</Link></div>
           )}
         </div>
 

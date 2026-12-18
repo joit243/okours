@@ -33,7 +33,7 @@ export function StoreDirectory() {
       {stores.length > 3 && <input className="field ck-search" style={{ marginBottom: 14 }} type="search" placeholder="Rechercher une boutique ou un créateur…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher une boutique" />}
       {list.length === 0 ? (
         <div className="empty">
-          {stores.length === 0 ? <>Aucune boutique ouverte pour le moment. <Link className="ok-link" style={{ margin: 0 }} href="/espace-createur#boutique">Ouvrez la première →</Link></> : "Aucune boutique ne correspond."}
+          {stores.length === 0 ? <>Aucune boutique ouverte pour le moment. <Link className="ok-link" style={{ margin: 0 }} href="/ma-boutique">Ouvrez la première →</Link></> : "Aucune boutique ne correspond."}
         </div>
       ) : (
         <div className="st-dir">

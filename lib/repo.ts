@@ -11,7 +11,7 @@ export async function listCourses(): Promise<Course[]> {
   if (!supabase) return sampleCourses;
   const { data, error } = await supabase
     .from("products")
-    .select("id, title, price_minor, profiles(full_name)")
+    .select("id, title, price_minor, cover_url, lessons(id), profiles(full_name)")
     .eq("kind", "course")
     .eq("published", true)
     .order("created_at", { ascending: false });
@@ -24,7 +24,8 @@ export async function listCourses(): Promise<Course[]> {
     category: "Cours",
     level: "Tous niveaux",
     price: row.price_minor,
-    lessons: 0,
+    lessons: Array.isArray(row.lessons) ? row.lessons.length : 0,
+    cover: row.cover_url,
   }));
 }
 
@@ -33,13 +34,13 @@ export async function listProducts(): Promise<Product[]> {
   if (!supabase) return sampleProducts;
   const { data, error } = await supabase
     .from("products")
-    .select("id, title, kind, price_minor, profiles(full_name)")
+    .select("id, title, kind, price_minor, description, cover_url, profiles(full_name)")
     .eq("published", true)
     .neq("kind", "course")
     .order("created_at", { ascending: false });
   // Tant qu'aucun produit n'est publié, on montre les exemples pour que la boutique ne soit pas vide.
   if (error || !data || data.length === 0) return sampleProducts;
-  const kindLabel: Record<string, string> = { digital: "Fichier", ebook: "Ebook", service: "Coaching" };
+  const kindLabel: Record<string, string> = { digital: "Fichier", ebook: "Ebook", template: "Template", licence: "Licence", bundle: "Bundle", service: "Coaching" };
   return data.map((row) => ({
     id: row.id,
     title: row.title,
@@ -47,6 +48,8 @@ export async function listProducts(): Promise<Product[]> {
     price: row.price_minor,
     stock: "Illimité",
     seller: (row.profiles as unknown as { full_name: string } | null)?.full_name,
+    summary: row.description ? (row.description.length > 110 ? `${row.description.slice(0, 107)}…` : row.description) : undefined,
+    cover: row.cover_url,
   }));
 }
 

@@ -81,7 +81,7 @@ export default function DevenirFormateur() {
             <section className="panel">
               <h2>Vous êtes formateur Okours ✓</h2>
               <p className="muted" style={{ margin: "10px 0 16px" }}>Publiez vos cours depuis votre tableau de bord.</p>
-              <Link className="btn primary" href="/espace-createur#cours">Ajouter un cours</Link>
+              <Link className="btn primary" href="/espace-createur/nouveau?type=formation">Ajouter un cours</Link>
             </section>
           ) : sent || pending ? (
             <section className="panel">

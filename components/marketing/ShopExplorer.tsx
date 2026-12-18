@@ -64,7 +64,8 @@ export function ShopExplorer({ products }: { products: Product[] }) {
             const t = PRODUCT_TYPES.find((x) => x.id === p.type);
             return (
               <article className="ck-card" key={p.id}>
-                <div className={`ck-thumb ${toneOf(p.type)}`}>
+                <div className={`ck-thumb ${toneOf(p.type)}${p.cover ? " has-img" : ""}`}>
+                  {p.cover && <img src={p.cover} alt="" className="ck-img" />}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t?.icon ?? PRODUCT_TYPES[0].icon}</svg>
                   <span className="ck-cat">{p.type}</span>
                   {p.stock !== "Illimité" && <span className="ck-free">{p.stock}</span>}

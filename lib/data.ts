@@ -1,5 +1,5 @@
-export type Course = { id: string; title: string; author: string; category: string; level: string; price: number; lessons: number };
-export type Product = { id: string; title: string; type: string; price: number; stock: string; seller?: string; summary?: string };
+export type Course = { id: string; title: string; author: string; category: string; level: string; price: number; lessons: number; cover?: string | null };
+export type Product = { id: string; title: string; type: string; price: number; stock: string; seller?: string; summary?: string; cover?: string | null };
 export type Member = { id: string; name: string; role: string; city: string; skills: string[] };
 export type Community = { id: string; name: string; description: string; members: number };
 

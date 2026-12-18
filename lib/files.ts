@@ -48,31 +48,67 @@ export function linkName(u: string): string {
 
 type Db = ReturnType<typeof import("@/lib/supabase").getSupabase>;
 
+/**
+ * Envoi direct vers le stockage avec suivi de la progression (pourcentage),
+ * pour que le créateur voie que son fichier part bien, même s'il est lourd.
+ */
+export async function uploadWithProgress(c: NonNullable<Db>, bucket: string, path: string, file: File, onProgress?: (pct: number) => void): Promise<string | null> {
+  const { data } = await c.auth.getSession();
+  const token = data.session?.access_token;
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!token || !base || !key) return "Session expirée : reconnectez-vous puis réessayez.";
+  const url = `${base}/storage/v1/object/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("apikey", key);
+    xhr.setRequestHeader("x-upsert", "false");
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(null);
+      let m = `erreur ${xhr.status}`;
+      try { const j = JSON.parse(xhr.responseText); m = j.message || j.error || m; } catch { /* réponse non JSON */ }
+      resolve(m);
+    };
+    xhr.onerror = () => resolve("connexion interrompue pendant l'envoi. Vérifiez votre connexion et réessayez.");
+    xhr.send(file);
+  });
+}
+
 /** Envoie les pièces jointes d'un produit (ou d'une leçon). Renvoie les erreurs, une par pièce ratée. */
 export async function saveAttachments(c: NonNullable<Db>, ownerId: string, productId: string, items: Attachment[],
   lessonId: string | null = null, startPosition = 1, onStep?: (label: string) => void): Promise<string[]> {
   const errors: string[] = [];
   let pos = startPosition;
-  for (const a of items) {
-    if (a.url) {
-      const { error } = await c.from("product_files").insert({
-        product_id: productId, lesson_id: lessonId, name: a.name.slice(0, 200), url: a.url.trim(), is_preview: a.preview, position: pos,
+  const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+  if (typeof window !== "undefined") window.addEventListener("beforeunload", h);
+  try {
+    for (const a of items) {
+      if (a.url) {
+        const { error } = await c.from("product_files").insert({
+          product_id: productId, lesson_id: lessonId, name: a.name.slice(0, 200), url: a.url.trim(), is_preview: a.preview, position: pos,
+        });
+        if (error) errors.push(`${a.name} : ${error.message}`); else pos++;
+        continue;
+      }
+      const file = a.file!;
+      if (file.size > MAX_FILE) { errors.push(`« ${file.name} » dépasse 50 Mo (mettez plutôt un lien YouTube ou Drive).`); continue; }
+      onStep?.(`Envoi de « ${file.name} »… 0 % · ne fermez pas la page`);
+      const path = `${ownerId}/${productId}/${Date.now()}-${safeName(file.name)}`;
+      const err = await uploadWithProgress(c, "fichiers", path, file, (pct) => onStep?.(`Envoi de « ${file.name} »… ${pct} % · ne fermez pas la page`));
+      if (err) { errors.push(`« ${file.name} » : ${err}`); continue; }
+      const ins = await c.from("product_files").insert({
+        product_id: productId, lesson_id: lessonId, name: file.name.slice(0, 200), path,
+        mime: file.type || null, size: file.size, is_preview: a.preview, position: pos,
       });
-      if (error) errors.push(`${a.name} : ${error.message}`); else pos++;
-      continue;
+      if (ins.error) { await c.storage.from("fichiers").remove([path]); errors.push(`« ${file.name} » : ${ins.error.message}`); continue; }
+      pos++;
     }
-    const file = a.file!;
-    if (file.size > MAX_FILE) { errors.push(`« ${file.name} » dépasse 50 Mo (mettez plutôt un lien YouTube ou Drive).`); continue; }
-    onStep?.(`Envoi de « ${file.name} »…`);
-    const path = `${ownerId}/${productId}/${Date.now()}-${safeName(file.name)}`;
-    const up = await c.storage.from("fichiers").upload(path, file, { contentType: file.type || undefined });
-    if (up.error) { errors.push(`« ${file.name} » : ${up.error.message}`); continue; }
-    const ins = await c.from("product_files").insert({
-      product_id: productId, lesson_id: lessonId, name: file.name.slice(0, 200), path,
-      mime: file.type || null, size: file.size, is_preview: a.preview, position: pos,
-    });
-    if (ins.error) { await c.storage.from("fichiers").remove([path]); errors.push(`« ${file.name} » : ${ins.error.message}`); continue; }
-    pos++;
+  } finally {
+    if (typeof window !== "undefined") window.removeEventListener("beforeunload", h);
   }
   return errors;
 }

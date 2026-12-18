@@ -146,7 +146,7 @@ export default async function Accueil() {
         <p>Rejoignez Okours en tant qu'apprenant, créateur ou formateur.</p>
         <div className="mk-cta" style={{ justifyContent: "center" }}>
           <Link href="/cours" className="mk-btn light">Commencer à apprendre</Link>
-          <Link href="/espace-createur#produit" className="mk-btn ghost">Vendre mes produits</Link>
+          <Link href="/espace-createur/nouveau?type=produit" className="mk-btn ghost">Vendre mes produits</Link>
           <Link href="/devenir-formateur" className="mk-btn ghost">Devenir formateur</Link>
         </div>
       </section>

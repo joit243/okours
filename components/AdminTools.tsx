@@ -303,7 +303,7 @@ export function AdminProducts({ scope = "produits" }: { scope?: "produits" | "co
   const what = scope === "cours" ? "cours" : "produits";
   return (
     <Zone title={`Gestion des ${what}`} note={note}>
-      {canDelete && <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Pour ajouter un {scope === "cours" ? "cours" : "produit"} vous-même : <a className="ok-link" style={{ margin: 0 }} href={scope === "cours" ? "/espace-createur#cours" : "/espace-createur#produit"}>tableau de bord →</a></p>}
+      {canDelete && <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Pour ajouter un {scope === "cours" ? "cours" : "produit"} vous-même : <a className="ok-link" style={{ margin: 0 }} href={scope === "cours" ? "/espace-createur/nouveau?type=formation" : "/espace-createur/nouveau?type=produit"}>tableau de bord →</a></p>}
       {data.length === 0 ? <div className="empty">Aucun {scope === "cours" ? "cours" : "produit"} enregistré pour le moment.</div> : (
         <div className="adm-table">
           <div className="adm-row adm-head"><span>{scope === "cours" ? "Cours" : "Produit"}</span><span>Créateur</span><span>Prix</span><span>Actions</span></div>

@@ -141,7 +141,7 @@ export default function Compte() {
             <h2>Raccourcis</h2>
             {(actual === "admin" || actual === "moderateur") && <Link href="/gestion" className="btn primary" style={{ justifySelf: "start" }}>Gestion de la plateforme →</Link>}
             {actual !== "visiteur" && <Link href="/espace-createur">Mon tableau de bord →</Link>}
-            {actual !== "visiteur" && <Link href="/espace-createur#boutique">Ma boutique →</Link>}
+            {actual !== "visiteur" && <Link href="/ma-boutique">Ma boutique →</Link>}
             {actual !== "visiteur" && <Link href="/communautes#espace">Mes communautés →</Link>}
             {!profile.is_trainer && <Link href="/devenir-formateur">Candidater comme formateur →</Link>}
             <Link href="/cours">Explorer les cours →</Link>
